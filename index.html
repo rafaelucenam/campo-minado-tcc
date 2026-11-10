@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aplicativo local do estudo de Campo Minado com grades quadrada e hexagonal.">
+  <title>Campo Minado | Sessão de pesquisa</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell">
+      <div class="wordmark"><span class="wordmark-icon" aria-hidden="true"></span> Campo Minado</div>
+      <span class="masthead-caption">Sessão de pesquisa</span>
+    </div>
+  </header>
+  <main class="shell" id="screen">
+    <p>Carregando a sessão…</p>
+    <noscript>Ative o JavaScript para usar o aplicativo.</noscript>
+  </main>
+  <dialog id="confirmation" aria-labelledby="confirmation-title">
+    <form method="dialog">
+      <h2 id="confirmation-title"></h2>
+      <p id="confirmation-detail"></p>
+      <div class="actions">
+        <button value="cancelar" autofocus>Cancelar</button>
+        <button class="danger" value="confirmar">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
