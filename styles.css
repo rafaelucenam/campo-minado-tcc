@@ -177,6 +177,16 @@ dialog::backdrop { background: #100b18b8; }
 dialog h2 { font-size: 1.35rem; }
 dialog p { margin-block: 8px 20px; color: var(--muted); }
 dialog .actions { justify-content: end; }
+.operator-fields { display: grid; gap: 14px; background: var(--input); }
+.operator-fields legend { color: var(--accent); }
+.mini-figures { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 40px; }
+.mini-figure { display: grid; justify-items: center; gap: 8px; }
+.mini-figure figcaption { color: var(--muted); font-size: 0.875rem; }
+.board.mini { --tile-size: 34px; }
+.board.mini .tile { font-size: 0.8rem; cursor: default; }
+.tile.center { background: var(--accent); color: var(--on-accent); }
+.tile.neighbor { background: var(--open); color: var(--focus); }
+.scale-row { gap: 6px 14px; }
 @media (max-width: 520px) {
   main { padding-top: 22px; }
   .fields { grid-template-columns: minmax(0, 1fr); }

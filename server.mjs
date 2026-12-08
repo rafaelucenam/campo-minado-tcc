@@ -1,7 +1,9 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 
+// Porta informada na linha de comando (ex.: node server.mjs 4180); sem argumento, usa 4173.
 const port = Number(process.argv[2] ?? 4173);
+// Únicos endereços atendidos: cada caminho corresponde a um arquivo da pasta do aplicativo e ao seu tipo.
 const files = new Map([
   ['/', ['index.html', 'text/html']],
   ['/styles.css', ['styles.css', 'text/css']],
@@ -11,6 +13,7 @@ const files = new Map([
   ['/report.mjs', ['report.mjs', 'text/javascript']],
 ]);
 
+// Servidor estático mínimo: entrega só os arquivos acima e apenas por GET; qualquer outro pedido recebe 404.
 const server = createServer(async (request, response) => {
   const file = files.get(request.url);
   if (request.method !== 'GET' || !file) {
@@ -22,6 +25,8 @@ const server = createServer(async (request, response) => {
     const body = await readFile(new URL(name, import.meta.url));
     response.writeHead(200, {
       'Content-Type': type + '; charset=utf-8',
+      // Sem cache, para o navegador sempre carregar a versão atual; a política de segurança só permite
+      // recursos vindos deste próprio servidor.
       'Cache-Control': 'no-store',
       'Content-Security-Policy': "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
     }).end(body);
@@ -31,6 +36,8 @@ const server = createServer(async (request, response) => {
   }
 });
 
+// Mensagem clara quando a porta já está em uso (por exemplo, com o aplicativo aberto em outra janela).
+// O código de saída 1 faz os scripts Abrir_Campo_Minado manterem a mensagem visível.
 server.on('error', error => {
   if (error.code === 'EADDRINUSE') {
     console.error('A porta ' + port + ' já está em uso. Se o Campo Minado já estiver aberto, use a janela existente.');
@@ -40,6 +47,8 @@ server.on('error', error => {
   process.exitCode = 1;
 });
 
+// Escuta apenas no endereço local: o aplicativo não fica acessível a outros computadores da rede.
+// A frase "Campo Minado em" é a que os scripts de abertura pedem para aguardar.
 server.listen(port, '127.0.0.1', () => {
   console.log('Campo Minado em http://127.0.0.1:' + server.address().port);
 });
