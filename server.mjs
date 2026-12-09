@@ -1,8 +1,9 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { createDataApi } from './data-api.mjs';
+import { centralApi } from './central-api.mjs';
+import { localDatabase } from './local-db.mjs';
 
-const dataApi = await createDataApi(new URL('./data/', import.meta.url));
+const database = await localDatabase(new URL('./data/', import.meta.url));
 
 // Porta informada na linha de comando (ex.: node server.mjs 4180); sem argumento, usa 4173.
 const port = Number(process.argv[2] ?? 4173);
@@ -25,7 +26,24 @@ const server = createServer(async (request, response) => {
     response.writeHead(403).end();
     return;
   }
-  if (await dataApi(request, response, request.url)) return;
+  if (request.url.startsWith('/api/')) {
+    try {
+      const chunks=[];let size=0;
+      for await(const chunk of request) {
+        size+=chunk.length;
+        if(size>1024*1024){response.writeHead(413).end();return;}
+        chunks.push(chunk);
+      }
+      const incoming=new Request('http://'+request.headers.host+request.url,{
+        method:request.method,headers:request.headers,
+        ...(size?{body:Buffer.concat(chunks)}:{}),
+      });
+      const result=await centralApi(incoming,{DB:database,CAMPO_MINADO_DEV_PASSWORD:process.env.CAMPO_MINADO_DEV_PASSWORD});
+      response.writeHead(result.status,Object.fromEntries(result.headers));
+      response.end(Buffer.from(await result.arrayBuffer()));
+    }catch(error){console.error(error);response.writeHead(500).end();}
+    return;
+  }
   const file = files.get(request.url);
   if (request.method !== 'GET' || !file) {
     response.writeHead(404).end();

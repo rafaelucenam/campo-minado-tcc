@@ -1,14 +1,18 @@
 # Campo Minado para participação independente
 
-Versão atual **0.7.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada.
+Versão atual **0.8.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
 
 ## Abrir o aplicativo
 
-No Windows, execute **Abrir_Campo_Minado.cmd** e abra http://127.0.0.1:4173/ no navegador. Mantenha o servidor aberto. Linux e macOS usam **Abrir_Campo_Minado.sh**. Também é possível executar `node server.mjs` ou escolher outra porta, como `node server.mjs 4180`.
+Para a aplicação online, compartilhe o link publicado da plataforma. O participante não precisa instalar programas ou entrar numa conta.
+
+**Link de participação:** https://campo-minado-tcc-rafael.determinedhawk5.chatgpt.site
+
+Para desenvolvimento local, use Node.js 24 ou superior. No Windows, execute **Abrir_Campo_Minado.cmd** e abra http://127.0.0.1:4173/ no navegador. Mantenha o servidor aberto. Linux e macOS usam **Abrir_Campo_Minado.sh**. Também é possível executar `node server.mjs` ou escolher outra porta, como `node server.mjs 4180`. Uma instância local possui base independente da hospedagem.
 
 ## Participação independente
 
-A pessoa escolhe um apelido obrigatório de 2 a 24 caracteres, confirma a maioridade e o consentimento e responde ao formulário inicial. Letras latinas, números, espaços, hífen e sublinhado são aceitos. O sistema gera o código da sessão e atribui automaticamente a ordem e a configuração, buscando equilíbrio por experiência prévia no histórico deste navegador. As novas sessões usam o modo Piloto e dez minutos por rodada.
+A pessoa escolhe um apelido obrigatório de 2 a 24 caracteres, confirma a maioridade e o consentimento e responde ao formulário inicial. Letras latinas, números, espaços, hífen e sublinhado são aceitos. O servidor gera a atribuição de ordem e configuração usando todas as participações daquela base, incluindo as incompletas. Há equilíbrio de ordem por experiência prévia e de configuração por ordem. A reserva é atômica, inclusive para acessos simultâneos, e usa C01, C02, C03 e C04, conforme o código recebido do professor. As novas sessões continuam identificadas como Piloto, com dez minutos por rodada; a coleta principal ainda precisa ser fixada no protocolo.
 
 O botão de avançar só fica disponível quando todos os campos obrigatórios visíveis estão respondidos. As perguntas sobre frequência e vitórias aparecem apenas para quem já jogou Campo Minado. A interface usa janelas e botões inspirados no Windows antigo, com cores vaporwave. A mesma aparência é usada nas duas grades para não acrescentar uma diferença visual à comparação.
 
@@ -28,21 +32,29 @@ O sistema registra desfecho, duração, proporção de células seguras abertas,
 
 ## Gravação automática e área dev
 
-Execute o servidor Node atualizado. Cada alteração de uma participação da versão 0.7.0 é salva no navegador e enviada ao servidor da própria plataforma. O servidor mantém os registros em **data/sessions.json**, com gravação atômica e controle de revisão. Não é necessário baixar ou enviar arquivos manualmente. O rodapé informa se o envio foi confirmado ou ainda está pendente. Se houver falha, as cópias locais são reenviadas após uma nova ação, ao recuperar a conexão ou ao recarregar a página.
+A hospedagem usa Cloudflare Workers e uma base persistente D1 provisionada pelo Sites. Localmente, o servidor Node usa **data/sessions.sqlite**. Cada participação da versão 0.8.0 começa com uma reserva no servidor; por isso é necessário estar conectado para iniciar. Depois, cada alteração fica no navegador e é enviada automaticamente, com revisão para impedir que uma cópia antiga substitua dados novos.
+
+Não é necessário baixar ou enviar arquivos. O rodapé informa se o envio foi confirmado ou está pendente. Se houver falha, o navegador tenta novamente, com intervalo máximo de um minuto, e também ao recuperar a conexão ou recarregar a página. Mantenha a página aberta até a confirmação de envio ao encerrar. As credenciais de escrita de cada participação são aleatórias, guardadas separadamente dos dados acadêmicos e não integram PDFs ou backups. Uma participação não autoriza consultar ou sobrescrever as demais.
 
 Na tela inicial, clique **seis vezes no ícone** da plataforma, sem intervalos maiores que quatro segundos. Informe a senha **campominado**. O painel verde apresenta apelido, data, estado, progresso em 3BV e um botão para gerar o PDF individual. O acesso ao painel não interrompe uma participação em andamento: é necessário concluí-la ou encerrá-la antes.
 
 O botão **Abrir playground** abre a interface espelho em verde. Os testes usam códigos DEV, modo Simulação e armazenamento **campo-minado-dev-v1**. Eles não entram na coleta do servidor nem no histórico de balanceamento dos participantes. **Sair do dev** volta à interface normal.
 
-A senha é verificada no servidor, e o login usa cookie HttpOnly com duração de oito horas. Para substituir a senha padrão, defina a variável de ambiente **CAMPO_MINADO_DEV_PASSWORD** antes de iniciar o servidor. O easter egg apenas esconde a entrada; a autenticação protege a consulta. O servidor atual aceita somente conexões locais.
+A senha é verificada no servidor, e o login usa cookie HttpOnly com duração de oito horas e Secure na hospedagem HTTPS. Na versão online, o responsável também precisa entrar com a conta ChatGPT configurada no segredo **ADMIN_EMAIL**. Se necessário, a tela oferece o link de entrada; depois, repita os seis cliques e informe **campominado**. Participantes não precisam dessa conta. A autenticação de conta é fornecida pelo Sites. O easter egg apenas esconde a entrada.
 
-**O que é centralizado agora:** todos os navegadores que usam esta mesma instância do servidor. Cada computador com uma cópia independente terá sua própria base. Uma hospedagem com backend, configuração de acesso remoto, HTTPS e backup será necessária para reunir participantes em outros dispositivos. O GitHub Pages sozinho não executa essa API. O balanceamento de ordem/configuração ainda usa o histórico do navegador, mesmo com os resultados reunidos no painel.
+**O que é centralizado:** todos os computadores que abrem o mesmo site publicado compartilham a base e o balanceamento. Cópias locais independentes continuam com bases próprias. O GitHub Pages sozinho não executa esta API.
 
-Faça cópia de segurança da pasta **data/** com o servidor parado. Ela contém os registros da pesquisa e é excluída pelo **.gitignore**. Nunca envie essa pasta ao GitHub. O PDF é gerado sob demanda a partir dos dados; não são armazenadas cópias redundantes de cada PDF.
+No painel, use **Baixar backup dos registros** para guardar uma cópia JSON das participações. O PDF individual é gerado sob demanda a partir dos dados. Localmente, também é possível copiar a pasta **data/** com o servidor parado. Essa pasta é excluída pelo **.gitignore** e nunca deve ir ao GitHub.
+
+## Publicação e manutenção
+
+O código-fonte é mantido no GitHub. A hospedagem Sites usa a identidade declarada em **.openai/hosting.json**, o binding D1 **DB** e as migrações de **drizzle/**. O comando `npm ci` seguido de `npm run build` produz o Worker em **dist/server/index.js**. Não basta alterar o GitHub para atualizar a publicação: é necessário publicar uma versão pelo fluxo do Sites. Os segredos **ADMIN_EMAIL** e **CAMPO_MINADO_DEV_PASSWORD** são configurados na hospedagem, fora do repositório.
+
+Antes de aplicar uma atualização durante uma coleta, espere terminar as participações em andamento e registre a versão usada. O motor do professor e as quatro configurações são preservados na 0.8.0.
 
 ## Compatibilidade
 
-Os dados continuam no armazenamento local, na chave **campo-minado-tcc-v2**. A estrutura das versões 0.4.0 e 0.5.0 continua legível. Os registros da 0.3.0 ficam preservados na chave anterior. As versões anteriores não são enviadas retroativamente ao servidor; quando disponíveis neste navegador, aparecem no painel autenticado.
+Os dados continuam no armazenamento local, na chave **campo-minado-tcc-v2**. A estrutura das versões 0.4.0 e 0.5.0 continua legível. Os registros da 0.3.0 ficam preservados na chave anterior. As versões anteriores não são enviadas retroativamente à nova base; quando disponíveis neste navegador, aparecem no painel autenticado. O antigo **data/sessions.json**, da 0.7.0, permanece preservado, sem migração automática. Testes e pilotos locais não são importados automaticamente para a hospedagem.
 
 A função `exportData` continua disponível em **study.mjs** para análise técnica. A interface do participante oferece o PDF individual. A nova coluna `tentativas_compreensao_json` preserva o histórico da verificação.
 
@@ -51,6 +63,17 @@ A função `exportData` continua disponível em **study.mjs** para análise téc
 Os testes do motor e de 3BV continuam em **testes/**. O roteiro de navegador foi adaptado para a entrada independente, a revisão de compreensão e o PDF. Ele usa a API interna para produzir os CSV de conferência técnica.
 
 O teste **testes/teste_dados.mjs** verifica persistência, revisões, autenticação, logout, origem e rejeição de registros do playground. Execute `node --test testes/teste_dados.mjs`.
+
+O teste **testes/teste_central.mjs** cobre a API da 0.8.0, incluindo 32 inícios simultâneos simulando navegadores independentes, equilíbrio de C01–C04, repetição idempotente, credenciais por sessão, alterações inválidas, revisão antiga, conta administrativa, logout e persistência após reabrir a base. Execute `npm run test:central`. Ambos usam pastas temporárias isoladas.
+
+## Mudanças da 0.8.0
+
+- Backend pronto para hospedagem HTTPS com base persistente D1.
+- Distribuição central e atômica de ordem/configuração entre computadores.
+- Credencial de escrita por participação, com preservação de revisões.
+- Painel online restrito à conta do responsável, além da senha.
+- Backup administrativo e PDF opcional; playground separado.
+- C01–C04 mantidas conforme o professor, sem mudança no motor.
 
 ## Mudanças da 0.7.0
 

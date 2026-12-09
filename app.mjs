@@ -1,7 +1,7 @@
 import { act, BOARD, clue, finish, GRIDS, neighbors, percentRevealed, SAFE_CELLS } from './game.mjs';
 import { formatDuration, formatPercent, OUTCOMES } from './report.mjs';
 import { NICKNAME_PATTERN, reportFilename, sessionPdf } from './session-pdf.mjs';
-import { collect, setCollectionActive } from './collector.mjs';
+import { collect, setCollectionActive, startParticipation, confirmParticipation } from './collector.mjs';
 import { setupDevPanel } from './dev-panel.mjs';
 import {
   AGE_RANGES, completeSession, COMPREHENSION, createSession, DEFAULT_TIME_LIMIT_MIN,
@@ -105,17 +105,22 @@ function submit(listener) {
       field.setCustomValidity(field.value.trim() ? '' : 'Escreva uma breve resposta.');
     }
     const valid = [...form.elements].every(field => !field.willValidate || field.validity.valid);
-    button.disabled = !valid;
+    button.disabled = !valid || form.dataset.busy === 'true';
     hint.textContent = valid ? 'Tudo pronto para continuar.' : 'Responda aos campos obrigatórios para continuar.';
   }
   form.addEventListener('input', validate);
   form.addEventListener('change', validate);
   validate();
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
     validate();
     if (button.disabled) return;
-    listener(new FormData(event.currentTarget));
+    const data = new FormData(event.currentTarget);
+    form.dataset.busy = 'true';
+    button.disabled = true;
+    try { await listener(data); }
+    catch (error) { showError(error.message || 'Não foi possível continuar. Tente novamente.'); }
+    finally { form.dataset.busy = 'false'; if (form.isConnected) validate(); }
   });
 }
 
@@ -232,7 +237,7 @@ function intake() {
   }
   form.addEventListener('change', updateIntake);
   updateIntake();
-  submit(data => {
+  submit(async data => {
     const mode = playground ? 'simulacao' : 'piloto';
     const nickname = data.get('nickname').trim();
     if (!NICKNAME_PATTERN.test(nickname)) {
@@ -259,8 +264,13 @@ function intake() {
       playedHex: data.get('playedHex'), gridTypes,
       otherGridGames: gridTypes.includes('outros') ? (data.get('otherGridGames')?.trim() || null) : null,
     };
-    const session = createSession({ code, mode, profile, timeLimitMin: DEFAULT_TIME_LIMIT_MIN }, sessions, startedAt);
-    if (commit([...sessions, session])) render();
+    const session = playground
+      ? createSession({ code, mode, profile, timeLimitMin: DEFAULT_TIME_LIMIT_MIN }, sessions, startedAt)
+      : await startParticipation(profile);
+    if (commit([...sessions, session])) {
+      if (!playground) confirmParticipation();
+      render();
+    }
   });
 }
 

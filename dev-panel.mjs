@@ -15,7 +15,11 @@ export function setupDevPanel({ show, getSessions, activeSession, startPlaygroun
     const response = await fetch('./api/dev/' + path, options);
     let body;
     try { body = await response.json(); } catch { throw new Error('Abra esta área pelo servidor local atualizado.'); }
-    if (!response.ok) throw new Error(body.error || 'Não foi possível acessar a área dev.');
+    if (!response.ok) {
+      const error = new Error(body.error || 'Não foi possível acessar a área dev.');
+      error.signIn = body.signIn;
+      throw error;
+    }
     return body;
   }
   const post = value => ({
@@ -43,6 +47,13 @@ export function setupDevPanel({ show, getSessions, activeSession, startPlaygroun
       } catch (error) {
         screen.querySelector('#error').hidden = false;
         screen.querySelector('#error').textContent = error.message;
+        if (error.signIn) {
+          const link = document.createElement('a');
+          link.href = '/signin-with-chatgpt?return_to=%2F';
+          link.target = '_top';
+          link.textContent = 'Entrar com a conta do responsável';
+          screen.querySelector('#error').append(document.createTextNode(' '),link);
+        }
         button.disabled = false;
       }
     });
@@ -70,7 +81,8 @@ export function setupDevPanel({ show, getSessions, activeSession, startPlaygroun
     show(`<div class="panel stack">
       <p>${escape(message)}</p>
       <div class="actions"><button class="primary" id="open-playground">Abrir playground</button>
-        <button id="refresh-dev">Atualizar registros</button></div>
+        <button id="refresh-dev">Atualizar registros</button>
+        <button id="backup-records">Baixar backup dos registros</button></div>
       <p class="hint">O playground usa a mesma interface em verde e grava seus testes separadamente.</p>
       <h2>Participações registradas · ${records.length}</h2>
       <div class="report-scroll"><table class="dev-table"><thead><tr>
@@ -89,6 +101,16 @@ export function setupDevPanel({ show, getSessions, activeSession, startPlaygroun
     </div>`, { label: 'Modo dev', title: 'Painel de participações' });
     screen.querySelector('#open-playground').addEventListener('click', startPlayground);
     screen.querySelector('#refresh-dev').addEventListener('click', dashboard);
+    screen.querySelector('#backup-records').addEventListener('click', () => {
+      const downloadedAt = new Date();
+      const blob = new Blob([JSON.stringify({ exportedAt:downloadedAt.toISOString(),sessions:records },null,2)],{type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'campo-minado_backup_' + downloadedAt.toISOString().replace(/[:.]/g,'-') + '.json';
+      document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
     for (const button of screen.querySelectorAll('[data-session]')) {
       button.addEventListener('click', () => downloadSession(records[Number(button.dataset.session)]));
     }
