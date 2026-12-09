@@ -52,13 +52,13 @@ Não é necessário baixar ou enviar arquivos. O rodapé informa se o envio foi 
 
 Na tela inicial, clique **seis vezes no ícone** da plataforma, sem intervalos maiores que quatro segundos. Informe a senha **campominado**. O painel noturno apresenta apelido, data, estado, progresso em 3BV, PDF individual e download de todos os PDFs em ZIP. O acesso ao painel não interrompe uma participação em andamento: é necessário concluí-la ou encerrá-la antes.
 
-O botão **Abrir playground** abre a interface espelho no tema noturno. Os testes usam códigos DEV, modo Simulação e armazenamento **campo-minado-dev-v1**. Eles não entram na coleta do servidor nem no histórico de balanceamento dos participantes. **Sair do dev** volta à interface diurna.
+O botão **Abrir simulação** abre a interface espelho no tema noturno. Os testes usam códigos DEV, modo Simulação e armazenamento **campo-minado-dev-v1**. Eles não entram na coleta do servidor nem no histórico de balanceamento dos participantes. **Sair do dev** volta à interface diurna.
 
 A senha é verificada no servidor, e o login usa cookie HttpOnly com duração de oito horas e Secure na hospedagem HTTPS. Na versão online, o responsável também precisa entrar com a conta ChatGPT configurada no segredo **ADMIN_EMAIL**. Se necessário, a tela oferece o link de entrada; depois, repita os seis cliques e informe **campominado**. Participantes não precisam dessa conta. A autenticação de conta é fornecida pelo Sites. O easter egg apenas esconde a entrada.
 
 **O que é centralizado:** todos os computadores que abrem o mesmo site publicado compartilham a base e o balanceamento. Cópias locais independentes continuam com bases próprias. O GitHub Pages sozinho não executa esta API.
 
-No painel, use **Baixar backup dos registros** para guardar uma cópia JSON das participações. O PDF individual é gerado sob demanda a partir dos dados. Localmente, também é possível copiar a pasta **data/** com o servidor parado. Essa pasta é excluída pelo **.gitignore** e nunca deve ir ao GitHub.
+No painel, use **Baixar cópia dos dados** para guardar uma cópia JSON das participações. O PDF individual é gerado sob demanda a partir dos dados. Localmente, também é possível copiar a pasta **data/** com o servidor parado. Essa pasta é excluída pelo **.gitignore** e nunca deve ir ao GitHub.
 
 ### Remover registros
 
