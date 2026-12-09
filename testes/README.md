@@ -1,5 +1,7 @@
 # Testes do aplicativo Campo Minado
 
+Na 0.10.0, `teste_pdf_lote.mjs` verifica os PDFs reunidos em ZIP, nomes sem colisão, progresso, CRC e diretório central. Execute `node --test testes/teste_pdf_lote.mjs testes/teste_central.mjs testes/teste_treino.mjs`. A geração também foi conferida com `zipfile` e `pypdf` em um lote sintético, separado da coleta real.
+
 Na versão 0.9.0, `teste_central.mjs` cobre também remoção e restauração, e `teste_treino.mjs` verifica o tabuleiro didático. Nenhum deles usa a base publicada. Execute `node --test testes/teste_central.mjs testes/teste_treino.mjs`.
 
 O conjunto original do professor corresponde à versão 0.5.0. A interface atual é a 0.8.0. Para conferir a coleta central sem criar registros de participantes, execute `node --test testes/teste_central.mjs`: o teste usa SQLite numa pasta temporária isolada. `teste_dados.mjs` preserva a verificação da API histórica da 0.7.0. Os testes do motor e de 3BV continuam usando as mesmas regras. O roteiro de navegador cria registros sintéticos; execute-o apenas numa cópia de desenvolvimento, separada da coleta real.
