@@ -24,7 +24,7 @@ O tutorial explica o processo e as pistas e inclui exemplos interativos de revel
 
 O treino agora oferece uma grade jogável de 5 × 5 com três minas, alternando entre quadrados e hexágonos. Há abertura de regiões, pistas reais de vizinhança, bandeiras por botão/tecla F/botão direito, vitória, derrota e reinício. A primeira abertura é protegida. Esse tabuleiro reduzido é apenas didático: nenhuma ação ou métrica de treino é salva, e as sementes das partidas não são utilizadas nele.
 
-A estética usa ciano, magenta e violeta, janelas com bordas clássicas e uma cenografia vetorial original com ondas, planeta, coluna e plano quadriculado. O conteúdo fica em superfícies opacas para preservar a leitura. O modo dev continua verde. As mesmas cores e estados de células são usados nas duas grades da pesquisa.
+A estética atual combina rosa, lavanda e azul no experimento diurno com índigo, violeta e ciano no dev noturno. Molduras, ícone, relógio e relevo das células preservam referências ao Campo Minado clássico. A ilustração pontilhada e o plano em perspectiva acompanham superfícies mais fluidas. As mesmas cores e estados de células são usados nas duas grades da pesquisa.
 
 ## Relatório único em PDF
 
@@ -46,9 +46,9 @@ A hospedagem usa Cloudflare Workers e uma base persistente D1 provisionada pelo 
 
 Não é necessário baixar ou enviar arquivos. O rodapé informa se o envio foi confirmado ou está pendente. Se houver falha, o navegador tenta novamente, com intervalo máximo de um minuto, e também ao recuperar a conexão ou recarregar a página. Mantenha a página aberta até a confirmação de envio ao encerrar. As credenciais de escrita de cada participação são aleatórias, guardadas separadamente dos dados acadêmicos e não integram PDFs ou backups. Uma participação não autoriza consultar ou sobrescrever as demais.
 
-Na tela inicial, clique **seis vezes no ícone** da plataforma, sem intervalos maiores que quatro segundos. Informe a senha **campominado**. O painel verde apresenta apelido, data, estado, progresso em 3BV e um botão para gerar o PDF individual. O acesso ao painel não interrompe uma participação em andamento: é necessário concluí-la ou encerrá-la antes.
+Na tela inicial, clique **seis vezes no ícone** da plataforma, sem intervalos maiores que quatro segundos. Informe a senha **campominado**. O painel noturno apresenta apelido, data, estado, progresso em 3BV, PDF individual e download de todos os PDFs em ZIP. O acesso ao painel não interrompe uma participação em andamento: é necessário concluí-la ou encerrá-la antes.
 
-O botão **Abrir playground** abre a interface espelho em verde. Os testes usam códigos DEV, modo Simulação e armazenamento **campo-minado-dev-v1**. Eles não entram na coleta do servidor nem no histórico de balanceamento dos participantes. **Sair do dev** volta à interface normal.
+O botão **Abrir playground** abre a interface espelho no tema noturno. Os testes usam códigos DEV, modo Simulação e armazenamento **campo-minado-dev-v1**. Eles não entram na coleta do servidor nem no histórico de balanceamento dos participantes. **Sair do dev** volta à interface diurna.
 
 A senha é verificada no servidor, e o login usa cookie HttpOnly com duração de oito horas e Secure na hospedagem HTTPS. Na versão online, o responsável também precisa entrar com a conta ChatGPT configurada no segredo **ADMIN_EMAIL**. Se necessário, a tela oferece o link de entrada; depois, repita os seis cliques e informe **campominado**. Participantes não precisam dessa conta. A autenticação de conta é fornecida pelo Sites. O easter egg apenas esconde a entrada.
 
