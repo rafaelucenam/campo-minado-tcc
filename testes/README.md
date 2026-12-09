@@ -1,5 +1,7 @@
 # Testes do aplicativo Campo Minado
 
+Na 0.11.0, execute `node --test testes/teste_central.mjs testes/teste_limpeza_local.mjs testes/teste_pdf_lote.mjs testes/teste_treino.mjs`. A limpeza definitiva é verificada em base temporária; a conferência do diálogo na interface usa cancelamento e não apaga registros existentes.
+
 Na 0.10.0, `teste_pdf_lote.mjs` verifica os PDFs reunidos em ZIP, nomes sem colisão, progresso, CRC e diretório central. Execute `node --test testes/teste_pdf_lote.mjs testes/teste_central.mjs testes/teste_treino.mjs`. A geração também foi conferida com `zipfile` e `pypdf` em um lote sintético, separado da coleta real.
 
 Na versão 0.9.0, `teste_central.mjs` cobre também remoção e restauração, e `teste_treino.mjs` verifica o tabuleiro didático. Nenhum deles usa a base publicada. Execute `node --test testes/teste_central.mjs testes/teste_treino.mjs`.
