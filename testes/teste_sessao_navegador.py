@@ -1,4 +1,4 @@
-"""Valida a sessão independente v0.6.0, revisão de compreensão, tempo esgotado,
+"""Valida a sessão independente v0.8.0, revisão de compreensão, tempo esgotado,
 vitória, avaliações e download do PDF. Exporta os CSV pela API interna apenas
 para conferência técnica com conferir_partidas.py. Requer Playwright.
 """
@@ -95,7 +95,7 @@ try:
         download.value.save_as(str(SAIDA / download.value.suggested_filename))
         saved = json.loads(page.evaluate("localStorage.getItem('campo-minado-tcc-v2')"))[-1]
         assert len(saved['comprehensionAttempts']) == 2
-        assert saved['allocation'] == 'automatica'
+        assert saved['allocation'] == 'automatica_central'
         assert saved['profile']['nickname'] == 'Teste-PDF'
         exported = page.evaluate("""async () => {
             const {exportData} = await import('./study.mjs');
