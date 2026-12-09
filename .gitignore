@@ -1,0 +1,5 @@
+data/
+testes/__pycache__/
+testes/tabuleiros_js.json
+testes/saida_navegador/
+testes/dados_3bv/

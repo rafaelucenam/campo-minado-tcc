@@ -1,6 +1,6 @@
 import { BOARD, finish, gameMetrics, newGame, percentRevealed, SAFE_CELLS } from './game.mjs';
 
-export const VERSION = '0.6.0';
+export const VERSION = '0.7.0';
 export const MODES = { simulacao: 'Simulação', piloto: 'Piloto', coleta: 'Coleta principal' };
 export const DEFAULT_TIME_LIMIT_MIN = 10;
 

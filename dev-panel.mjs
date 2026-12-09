@@ -1,0 +1,118 @@
+import { GRIDS, gameMetrics } from './game.mjs';
+import { OUTCOMES } from './report.mjs';
+
+const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[char]));
+
+export function setupDevPanel({ show, getSessions, activeSession, startPlayground, leaveDev, downloadSession }) {
+  let clicks = 0;
+  let lastClick = 0;
+  const icon = document.querySelector('#platform-icon');
+  const toolbar = document.querySelector('#dev-toolbar');
+  const screen = document.querySelector('#screen');
+  async function request(path, options) {
+    const response = await fetch('./api/dev/' + path, options);
+    let body;
+    try { body = await response.json(); } catch { throw new Error('Abra esta área pelo servidor local atualizado.'); }
+    if (!response.ok) throw new Error(body.error || 'Não foi possível acessar a área dev.');
+    return body;
+  }
+  const post = value => ({
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value),
+  });
+
+  function login() {
+    document.body.dataset.theme = 'dev';
+    show(`<form id="dev-login" class="panel stack">
+      <p>Entre para consultar os registros e abrir o playground.</p>
+      <label>Senha da área dev<input name="password" type="password" required autocomplete="current-password"></label>
+      <div class="actions"><button type="submit" class="primary" disabled>Entrar</button>
+        <button type="button" id="cancel-dev">Voltar</button></div>
+    </form>`, { label: 'Acesso restrito', title: 'Área dev' });
+    const form = screen.querySelector('#dev-login');
+    form.addEventListener('input', () => { form.querySelector('[type=submit]').disabled = !form.elements.password.value; });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = form.querySelector('[type=submit]');
+      button.disabled = true;
+      try {
+        await request('login', post({ password: form.elements.password.value }));
+        toolbar.hidden = false;
+        await dashboard();
+      } catch (error) {
+        screen.querySelector('#error').hidden = false;
+        screen.querySelector('#error').textContent = error.message;
+        button.disabled = false;
+      }
+    });
+    screen.querySelector('#cancel-dev').addEventListener('click', () => {
+      delete document.body.dataset.theme;
+      leaveDev();
+    });
+  }
+
+  async function dashboard() {
+    if (activeSession()) return;
+    document.body.dataset.theme = 'dev';
+    let serverRecords = [];
+    let message = 'Registros deste servidor e deste navegador. Use Atualizar para buscar novas sessões.';
+    try {
+      serverRecords = (await request('sessions')).sessions;
+    } catch (error) {
+      message = error.message;
+    }
+    const combined = new Map(getSessions().map(session => [session.code, session]));
+    for (const session of serverRecords) {
+      if ((combined.get(session.code)?.revision ?? -1) <= (session.revision ?? 0)) combined.set(session.code, session);
+    }
+    const records = [...combined.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    show(`<div class="panel stack">
+      <p>${escape(message)}</p>
+      <div class="actions"><button class="primary" id="open-playground">Abrir playground</button>
+        <button id="refresh-dev">Atualizar registros</button></div>
+      <p class="hint">O playground usa a mesma interface em verde e grava seus testes separadamente.</p>
+      <h2>Participações registradas · ${records.length}</h2>
+      <div class="report-scroll"><table class="dev-table"><thead><tr>
+        <th>Apelido</th><th>Estado</th><th>Resultados</th><th>Relatório</th></tr></thead><tbody>
+        ${records.map((session, index) => `<tr>
+          <td>${escape(session.profile.nickname || 'Sem apelido')}<br><span class="hint">${escape(new Date(session.createdAt).toLocaleString('pt-BR'))}</span></td>
+          <td>${escape({ concluida: 'Concluída', incompleta: 'Incompleta', em_andamento: 'Em andamento' }[session.status])}</td>
+          <td>${session.games.map(game => {
+            const metrics = gameMetrics(game);
+            return escape(GRIDS[game.grid]) + ' · ' + escape(OUTCOMES[game.outcome] || 'Em andamento') +
+              ' · 3BV ' + (metrics.bbbvSolved ?? '—') + '/' + (metrics.bbbv ?? '—');
+          }).join('<br>') || 'Sem rodada'}</td>
+          <td><button data-session="${index}">PDF individual</button></td></tr>`).join('')}
+        </tbody></table></div>
+        ${records.length ? '' : '<p>Nenhuma participação recebida ainda.</p>'}
+    </div>`, { label: 'Modo dev', title: 'Painel de participações' });
+    screen.querySelector('#open-playground').addEventListener('click', startPlayground);
+    screen.querySelector('#refresh-dev').addEventListener('click', dashboard);
+    for (const button of screen.querySelectorAll('[data-session]')) {
+      button.addEventListener('click', () => downloadSession(records[Number(button.dataset.session)]));
+    }
+  }
+
+  icon.addEventListener('click', () => {
+    if (activeSession()) return;
+    if (Date.now() - lastClick > 4000) clicks = 0;
+    lastClick = Date.now();
+    clicks++;
+    if (clicks === 6) { clicks = 0; login(); }
+  });
+  document.querySelector('#dev-panel-button').addEventListener('click', () => {
+    if (activeSession()) {
+      screen.querySelector('#error').hidden = false;
+      screen.querySelector('#error').textContent = 'Conclua ou encerre esta sessão antes de abrir o painel.';
+      return;
+    }
+    void dashboard();
+  });
+  document.querySelector('#dev-exit').addEventListener('click', async () => {
+    try { await request('logout', post({})); } catch {}
+    toolbar.hidden = true;
+    delete document.body.dataset.theme;
+    leaveDev();
+  });
+}

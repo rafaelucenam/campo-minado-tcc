@@ -1,6 +1,8 @@
 import { act, BOARD, clue, finish, GRIDS, neighbors, percentRevealed, SAFE_CELLS } from './game.mjs';
 import { formatDuration, formatPercent, OUTCOMES } from './report.mjs';
 import { NICKNAME_PATTERN, reportFilename, sessionPdf } from './session-pdf.mjs';
+import { collect, setCollectionActive } from './collector.mjs';
+import { setupDevPanel } from './dev-panel.mjs';
 import {
   AGE_RANGES, completeSession, COMPREHENSION, createSession, DEFAULT_TIME_LIMIT_MIN,
   EFFORT_LABELS, GAMING_FREQUENCY, GRID_GAME_TYPES, GUESSES, interruptSession, MINESWEEPER_FREQUENCY,
@@ -11,7 +13,9 @@ import {
 const screen = document.querySelector('#screen');
 const confirmation = document.querySelector('#confirmation');
 // v2: estrutura de dados das versões 0.4.0 e 0.5.0 (os registros da v1 permanecem no navegador, sem mistura).
-const storageKey = 'campo-minado-tcc-v2';
+const participantStorageKey = 'campo-minado-tcc-v2';
+let storageKey = participantStorageKey;
+let playground = false;
 const TOTAL_STEPS = 8;
 const stepLabel = n => `Etapa ${n} de ${TOTAL_STEPS}`;
 const minutes = ms => { const value = ms / 60000; return value + (value === 1 ? ' minuto' : ' minutos'); };
@@ -30,8 +34,11 @@ const flagIcon = '<span class="flag-icon" aria-hidden="true"></span>';
 
 // Grava no armazenamento local e só então atualiza o estado em memória.
 function persist(next) {
+  const updated = next.find(session => session.status === 'em_andamento') ?? next.at(-1);
+  if (updated) updated.revision = (sessions.find(session => session.code === updated.code)?.revision ?? 0) + 1;
   localStorage.setItem(storageKey, JSON.stringify(next));
   sessions = next;
+  if (updated) collect(updated);
 }
 
 function showError(message) {
@@ -82,8 +89,32 @@ function action(id, listener) {
 }
 
 function submit(listener) {
-  screen.querySelector('#step-form').addEventListener('submit', event => {
+  const form = screen.querySelector('#step-form');
+  const button = form.querySelector('[type=submit]');
+  const hint = document.createElement('p');
+  hint.className = 'hint form-status';
+  form.append(hint);
+  function validate() {
+    if (form.elements.nickname) {
+      const nickname = form.elements.nickname;
+      nickname.setCustomValidity(NICKNAME_PATTERN.test(nickname.value.trim()) ? '' : 'Use um apelido de 2 a 24 caracteres.');
+    }
+    const gridTypes = [...form.querySelectorAll('[name=gridTypes]')];
+    if (gridTypes.length) gridTypes[0].setCustomValidity(gridTypes.some(box => box.checked) ? '' : 'Escolha ao menos uma opção.');
+    for (const field of form.querySelectorAll('textarea[required]')) {
+      field.setCustomValidity(field.value.trim() ? '' : 'Escreva uma breve resposta.');
+    }
+    const valid = [...form.elements].every(field => !field.willValidate || field.validity.valid);
+    button.disabled = !valid;
+    hint.textContent = valid ? 'Tudo pronto para continuar.' : 'Responda aos campos obrigatórios para continuar.';
+  }
+  form.addEventListener('input', validate);
+  form.addEventListener('change', validate);
+  validate();
+  form.addEventListener('submit', event => {
     event.preventDefault();
+    validate();
+    if (button.disabled) return;
     listener(new FormData(event.currentTarget));
   });
 }
@@ -128,22 +159,22 @@ function intake() {
   show(`
     <form class="panel stack" id="step-form">
 <section class="study-intro">
-        <h2>Uma pesquisa, duas rodadas</h2>
-        <p>Vamos comparar como a forma do tabuleiro influencia sua experiência no Campo Minado. Você jogará uma rodada quadrada e uma hexagonal, em ordem sorteada. Cada rodada dura até dez minutos.</p>
-        <p>O jogo salva suas respostas, o tempo, o progresso e as ações de revelar e marcar células neste navegador. Ao terminar, você poderá baixar um PDF com seus resultados. Você pode parar a qualquer momento.</p>
+        <h2>Quadrados ou hexágonos?</h2>
+        <p>Jogue uma rodada em cada grade e conte como foi. Queremos entender como a forma do tabuleiro afeta seu desempenho e sua experiência.</p>
+        <p>São até 10 minutos por rodada. O relógio começa no primeiro clique para abrir uma célula. Seus resultados são registrados automaticamente, e você pode encerrar sua participação a qualquer momento.</p>
       </section>
       <div class="stack eligibility">
-        <label class="check"><input type="checkbox" name="adult" required> Declaro ter 18 anos ou mais.</label>
         <label>Seu apelido
           <input name="nickname" required minlength="2" maxlength="24" placeholder="Ex.: Pixel" autocomplete="off">
           <span class="hint">De 2 a 24 caracteres. Use letras, números, espaços, hífen ou sublinhado. Esse apelido identificará seu relatório.</span>
         </label>
+        <label class="check"><input type="checkbox" name="adult" required> Declaro ter 18 anos ou mais.</label>
       </div>
       <div class="fields">
         <label>Faixa etária
           <select name="ageRange" required><option value="">Selecione</option>${options(AGE_RANGES)}</select>
         </label>
-        <label>Com que frequência você joga jogos digitais, em qualquer plataforma?
+        <label>Frequência de jogos digitais
           <select name="gamingFrequency" required><option value="">Selecione</option>${options(GAMING_FREQUENCY)}</select>
         </label>
       </div>
@@ -161,25 +192,25 @@ function intake() {
         </fieldset>
       </div>
       <fieldset>
-        <legend>Você já jogou uma versão hexagonal do Campo Minado ou um jogo de lógica semelhante com células hexagonais (por exemplo, Hexcells)?</legend>
+        <legend>Já jogou Campo Minado hexagonal ou um jogo semelhante, como Hexcells?</legend>
         <div class="choice-row">${choices('playedHex', [['sim', 'Sim'], ['nao', 'Não'], ['nao_sei', 'Não tenho certeza']])}</div>
       </fieldset>
       <fieldset>
         <legend>Quais destes tipos de jogos você joga ou já jogou com frequência? <span class="hint">(marque todos os que se aplicam)</span></legend>
         <div class="rating-choices">${checks('gridTypes', GRID_GAME_TYPES)}</div>
-        <label id="other-games" class="conditional-field" hidden>Quais outros jogos baseados em grade?
+        <label id="other-games" class="conditional-field" hidden>Quais outros jogos? (opcional)
           <textarea name="otherGridGames" maxlength="500" rows="2" disabled></textarea>
         </label>
       </fieldset>
       <div class="consent" id="authorization">
-        <p class="hint">A pesquisa compara duas versões do Campo Minado e registra as respostas e as ações no jogo. Você pode interromper a sessão a qualquer momento. A participação é voluntária. O relatório identifica você pelo apelido escolhido.</p>
+        <p class="hint">Registramos suas respostas, ações no tabuleiro, tempo e progresso. Seu apelido identifica o relatório. A participação é voluntária.</p>
         <label class="check"><input type="checkbox" name="authorized" required> Li as informações da pesquisa e concordo em participar voluntariamente.</label>
       </div>
-      <div class="actions"><button class="primary" type="submit">Ver instruções</button></div>
+      <div class="actions"><button class="primary" type="submit">Ir para o tutorial</button></div>
     </form>
     `, {
-    label: stepLabel(1), title: 'Antes de jogar',
-    lead: 'Responda sobre sua experiência. Você vai jogar duas partidas, uma em cada grade.',
+    label: stepLabel(1), title: 'Vamos começar',
+    lead: 'Preencha seu perfil. Todos os campos são obrigatórios, exceto os indicados como opcionais.',
   });
   const form = screen.querySelector('form');
   // Mostra ou esconde campos conforme as respostas: detalhes para quem já jogou; alocação e consentimento
@@ -202,7 +233,7 @@ function intake() {
   form.addEventListener('change', updateIntake);
   updateIntake();
   submit(data => {
-    const mode = 'piloto';
+    const mode = playground ? 'simulacao' : 'piloto';
     const nickname = data.get('nickname').trim();
     if (!NICKNAME_PATTERN.test(nickname)) {
       showError('Escolha um apelido de 2 a 24 caracteres, usando letras, números, espaços, hífen ou sublinhado.');
@@ -215,7 +246,7 @@ function intake() {
       showError('Marque ao menos uma opção sobre os tipos de jogos, ou “Nenhum desses”.');
       return;
     }
-    const code = 'P-' + crypto.randomUUID();
+    const code = (playground ? 'DEV-' : 'P-') + crypto.randomUUID();
     const startedAt = now();
     const played = data.get('played');
     const profile = {
@@ -256,30 +287,28 @@ function miniBoard(grid, showNeighbors) {
 // Etapa 2: regras do jogo e figuras de vizinhança das duas grades.
 function instructions(session) {
   show(`<div class="panel stack">
-    <p>Primeiro você vai conhecer as regras e conferir se entendeu. Depois vêm duas rodadas, uma avaliação após cada rodada e uma comparação final. O cronômetro só começa quando você abrir a primeira célula de cada partida.</p>
+    <p class="start-note"><strong>O jogo começa no primeiro clique.</strong> O relógio só conta quando você abre uma célula. A primeira abertura é sempre segura.</p>
     <ul class="rules">
-      <li>Revele as células seguras para ganhar. Revelar uma mina encerra a partida.</li>
-      <li>Clique com o botão esquerdo para revelar e com o direito (ou tecla F) para colocar ou retirar uma bandeira.</li>
-      <li>O número informa quantas minas estão nas células vizinhas. Células sem minas vizinhas abrem uma área automaticamente.</li>
-      <li>Cada partida tem tempo máximo de ${minutes(session.timeLimitMs)}. Jogue no seu ritmo.</li>
+      <li><strong>Abra.</strong> Clique com o botão esquerdo. Ganhe revelando todas as células seguras. Uma mina encerra a rodada.</li>
+      <li><strong>Leia.</strong> O número conta as minas nas células vizinhas. Uma célula vazia abre uma região automaticamente.</li>
+      <li><strong>Marque.</strong> Use o botão direito ou a tecla F para colocar e retirar uma bandeira onde suspeita de uma mina.</li>
+      <li><strong>Responda.</strong> Ao fim de cada rodada, conte como foi. O limite é de ${minutes(session.timeLimitMs)} por rodada.</li>
     </ul>
     <div class="mini-figures">${miniBoard('quadrada', true)}${miniBoard('hexagonal', true)}</div>
     <p class="hint">C: célula central · V: célula vizinha. Nas bordas do tabuleiro, há menos vizinhas.</p>
     <section class="tutorial-practice stack" aria-labelledby="practice-title">
       <h2 id="practice-title">Experimente os comandos</h2>
-      <p>Esta área é só um exemplo e não conta nos resultados. Abra a célula de exemplo e experimente marcar uma suspeita.</p>
+      <p>Este exemplo não conta nos resultados.</p>
       <div class="actions">
         <button type="button" id="demo-reveal">Abrir célula de exemplo</button>
         <button type="button" id="demo-flag">Colocar bandeira de exemplo</button>
       </div>
       <p id="demo-feedback" role="status">Durante a partida, clique para abrir. Use o botão direito ou a tecla F para marcar.</p>
     </section>
-    <p>Uma pista <strong>2</strong> significa que há duas minas entre as vizinhas dessa célula. Cruze as pistas de células próximas para escolher onde abrir. Uma bandeira marca sua suspeita e pode ser retirada. Você ganha ao abrir todas as células seguras.</p>
-    <p>Se encontrar uma mina, a rodada acaba. Confira o resultado e responda sobre aquela experiência antes de passar à próxima. Você pode desistir de uma rodada ou encerrar sua participação pelos controles de ajuda.</p>
-    <div class="actions"><button class="primary" id="to-check">Continuar</button></div>
+    <div class="actions"><button class="primary" id="to-check">Conferir o que aprendi</button></div>
   </div>${sessionControls()}`, {
-    label: stepLabel(2), title: 'Como jogar',
-    lead: 'O objetivo é o mesmo nas duas rodadas.',
+    label: stepLabel(2), title: 'Aprenda a jogar',
+    lead: 'Abra células seguras, leia as pistas e marque suas suspeitas.',
   });
   action('to-check', () => {
     if (changeSession(active => { active.step = 'verificacao'; })) render();
@@ -334,7 +363,7 @@ function ready(session) {
       ? '<button class="primary" id="start-game">Iniciar primeira partida</button>'
       : '<button class="primary" id="retry-check">Tentar novamente</button><button id="review-tutorial">Rever o tutorial</button>'}</div>
   </div>${sessionControls()}`, {
-    label: stepLabel(3), title: 'Pronto para jogar',
+    label: stepLabel(3), title: score === COMPREHENSION.length ? 'Tudo pronto' : 'Vamos revisar',
     lead: 'A primeira partida será na ' + GRIDS[session.order[0]].toLowerCase() + '.',
   });
   if (score === COMPREHENSION.length) action('start-game', enterGame);
@@ -447,6 +476,7 @@ function play(session) {
   const second = session.games.length === 2;
   const limit = session.timeLimitMs;
   show(`<div class="panel game-panel stack">
+    <p id="clock-status" class="start-note" role="status">Clique em uma célula para começar. A primeira abertura é segura.</p>
     <div class="game-stats">
       <span><strong id="flag-count">0</strong> bandeiras</span>
       <span><strong id="time">0:00</strong> de ${formatTime(limit)}</span>
@@ -464,6 +494,9 @@ function play(session) {
   function updateBoard() {
     const latest = game();
     paintTiles(tiles, latest);
+    screen.querySelector('#clock-status').textContent = latest.startedAt === null
+      ? 'Clique em uma célula para começar. A primeira abertura é segura.'
+      : 'Rodada em andamento.';
     screen.querySelector('#flag-count').textContent = latest.flags.length;
   }
 
@@ -680,12 +713,12 @@ function comparison(session) {
 function summary(session) {
   const complete = session.status === 'concluida';
   show(`<div class="panel stack">
-    <p>Seu relatório reúne as duas rodadas, o tempo, o progresso, as métricas e suas respostas. O nome do arquivo usa seu apelido e o horário do download em Brasília.</p>
-    <div class="actions"><button class="primary" id="download-session">Baixar meu relatório em PDF</button>
+    <p>Seus resultados foram registrados. Se quiser uma cópia com as duas rodadas e suas respostas, baixe o relatório.</p>
+    <div class="actions"><button class="primary" id="download-session">Baixar meu PDF (opcional)</button>
       <button id="new-session">Voltar ao início</button></div>
   </div>`, {
     label: 'Participação registrada', title: complete ? 'Obrigado por jogar!' : 'Participação encerrada',
-    lead: 'Seus registros foram salvos neste navegador.',
+    lead: 'Obrigado por contribuir com a pesquisa.',
   });
   action('download-session', () => downloadSession(session));
   action('new-session', () => render());
@@ -718,6 +751,8 @@ function load() {
     localStorage.removeItem(probe);
     sessions = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
     if (!Array.isArray(sessions)) throw new Error('Formato de armazenamento desconhecido');
+    // Reenvia cópias locais após recarregar; a revisão impede sobrescrever dados mais novos.
+    if (!playground) for (const stored of sessions) collect(stored);
     const session = current();
     const match = session?.step === 'partida' ? session.games.at(-1) : null;
     if (match?.events.length) {
@@ -739,8 +774,26 @@ function load() {
 
 // Impede que o aplicativo fique aberto em duas abas ao mesmo tempo, o que poderia sobrescrever registros.
 // A trava pertence a esta aba enquanto ela estiver aberta (a promessa devolvida nunca termina).
+setupDevPanel({
+  show, getSessions: () => JSON.parse(localStorage.getItem(participantStorageKey) ?? '[]'),
+  activeSession: () => Boolean(current()),
+  downloadSession,
+  startPlayground: () => {
+    playground = true;
+    storageKey = 'campo-minado-dev-v1';
+    setCollectionActive(false);
+    load();
+  },
+  leaveDev: () => {
+    playground = false;
+    storageKey = participantStorageKey;
+    setCollectionActive(true);
+    load();
+  },
+});
+
 if (navigator.locks) {
-  navigator.locks.request(storageKey, { ifAvailable: true }, lock => {
+  navigator.locks.request(participantStorageKey, { ifAvailable: true }, lock => {
     if (!lock) {
       show('<p>Feche a outra aba do Campo Minado e recarregue esta página.</p>', {
         label: 'Campo Minado', title: 'O aplicativo já está aberto',

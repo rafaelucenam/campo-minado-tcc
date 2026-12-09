@@ -189,6 +189,136 @@ dialog .actions { justify-content: end; }
 .tile.center { background: var(--accent); color: var(--on-accent); }
 .tile.neighbor { background: var(--open); color: var(--focus); }
 .scale-row { gap: 6px 14px; }
+
+/* Janela neo-retrô. As duas grades usam os mesmos estados e contrastes. */
+:root {
+  --ink: #f4f0ff;
+  --muted: #c0b5d7;
+  --line: #675781;
+  --accent: #e5b6fb;
+  --focus: #8ce6e3;
+  --paper: #251e36;
+  --input: #171422;
+  --covered: #514565;
+  --covered-hover: #695681;
+  --open: #1c1727;
+  --tile-line: #8b7c9c;
+}
+body {
+  color: var(--ink);
+  line-height: 1.5;
+  background-color: #151221;
+  background-image: linear-gradient(#9e78d008 1px, transparent 1px),
+    linear-gradient(90deg, #9e78d008 1px, transparent 1px),
+    radial-gradient(ellipse at top left, #42214e99, transparent 70%);
+  background-size: 32px 32px, 32px 32px, auto;
+}
+.shell { width: min(100% - 32px, 800px); }
+.masthead { border: 0; background: transparent; padding-top: 24px; }
+.masthead .shell {
+  min-height: 48px;
+  padding: 6px 14px 6px 8px;
+  background: linear-gradient(100deg, #45305f, #333858 75%, #31515b);
+  border: 2px solid #8c7da8;
+  border-bottom: 0;
+  box-shadow: 7px 0 #09081066;
+}
+.wordmark { font-family: ui-monospace, Consolas, monospace; letter-spacing: -0.02em; }
+.wordmark-icon { display: block; width: 20px; height: 20px; border-radius: 0; }
+button.platform-icon { padding: 8px; min-height: 36px; border: 1px solid #a899bc; border-radius: 1px; background: #2b253d; }
+.masthead-caption { color: #e5ddf2; font-size: 0.8rem; }
+main.shell {
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-top: 1px solid var(--line);
+  padding: 28px;
+  box-shadow: 7px 7px #09081066;
+}
+.intro { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 22px; }
+h1 { font: 700 clamp(1.6rem, 5vw, 2rem)/1.2 ui-monospace, Consolas, monospace; letter-spacing: -0.04em; margin-top: 9px; }
+.eyebrow { text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.09em; color: var(--focus); }
+.lead { font-size: 0.95rem; max-width: 62ch; }
+.panel { border: 0; background: transparent; border-radius: 0; padding: 0; }
+.stack { gap: 24px; }
+.study-intro { margin-bottom: 4px; }
+.study-intro p { color: var(--muted); }
+.study-intro h2 { font-size: 1.1rem; color: var(--ink); }
+.fields { align-items: end; }
+#step-form > .fields { grid-template-columns: minmax(0, 1fr); }
+label { font-size: 0.95rem; gap: 8px; font-weight: 600; min-width: 0; }
+input:not([type="radio"], [type="checkbox"]), select, textarea {
+  border: 1px solid var(--line);
+  border-top-color: #0c0b14;
+  border-left-color: #0c0b14;
+  box-shadow: inset 1px 1px #08071180;
+  border-radius: 2px;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 1rem;
+}
+input::placeholder { color: #9f94af; opacity: 1; }
+.hint { font-size: 0.85rem; line-height: 1.45; }
+fieldset legend { font-size: 0.95rem; margin-bottom: 10px; }
+label.choice, label.check {
+  align-items: flex-start;
+  line-height: 1.45;
+  padding-block: 6px;
+  gap: 10px;
+}
+input[type="radio"], input[type="checkbox"] { margin: 4px 0 0; width: 17px; height: 17px; }
+.choice-row { gap: 8px 20px; }
+.rating-choices { gap: 2px; }
+.consent { padding-top: 18px; border-top: 1px solid var(--line); }
+button {
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  border-top-color: #a99abd;
+  border-left-color: #a99abd;
+  box-shadow: 1px 1px #100c19;
+  min-height: 40px;
+}
+button.primary { border: 1px solid var(--accent); border-bottom-color: #875595; background: var(--accent); color: var(--on-accent); }
+button.primary:hover { background: color-mix(in srgb, var(--accent) 80%, white); }
+button:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
+button:disabled:hover { background: var(--paper); }
+button.primary:disabled:hover { background: var(--accent); }
+button.tile { min-height: 0; box-shadow: none; border-color: var(--tile-line); }
+.form-status { margin-top: -12px; }
+.start-note { padding: 12px 14px; background: var(--input); border-left: 3px solid var(--focus); width: 100%; }
+.start-note strong { display: block; color: var(--focus); }
+.rules { line-height: 1.6; }
+.rules li + li { margin-top: 12px; }
+.tutorial-practice { padding-top: 20px; border-top: 1px solid var(--line); }
+.operator { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 14px; }
+.app-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding: 12px 0 24px; color: var(--muted); font: 0.75rem/1.5 ui-monospace, monospace; }
+.game-stats { max-width: 400px; }
+.game-panel { gap: 18px; }
+.round-result { padding-top: 16px; }
+#dev-toolbar { background: var(--input); border-inline: 2px solid var(--line); padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+#dev-toolbar span { margin-right: auto; font: 0.8rem ui-monospace, monospace; color: var(--focus); }
+.dev-table { border-collapse: collapse; width: 100%; }
+.dev-table th, .dev-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: 0.85rem; overflow-wrap: anywhere; }
+body[data-theme="dev"] {
+  --ink: #e2f5e7; --muted: #b1cab8; --line: #487557; --accent: #9de3ad;
+  --focus: #b6f4bc; --paper: #17281e; --input: #0d1b12; --on-accent: #102316;
+  --button-hover: #294a34; --covered: #34513e; --covered-hover: #476b51;
+  --open: #0e1f15; --tile-line: #6b9475; --flag: #f9c49a;
+  background-color: #09170f;
+  background-image: linear-gradient(#7bd79b08 1px, transparent 1px), linear-gradient(90deg, #7bd79b08 1px, transparent 1px);
+}
+body[data-theme="dev"] .masthead .shell { background: linear-gradient(100deg, #204a30, #274f43); border-color: var(--line); }
+body[data-theme="dev"] .platform-icon { background: var(--input); border-color: var(--line); }
+body[data-theme="dev"] .wordmark-icon { background: conic-gradient(#c5f7cd 0 25%, #4b9464 0 50%, #c5f7cd 0 75%, #4b9464 0); }
+@media (max-width: 520px) {
+  .masthead { padding-top: 12px; }
+  main.shell { padding: 20px 16px; }
+  .masthead-caption { display: none; }
+  .actions { gap: 10px; }
+  .mini-figures { gap: 20px; }
+  .board.mini { --tile-size: 26px; }
+  .tile { font-size: 0.95rem; }
+  .app-footer { font-size: 0.7rem; }
+}
 @media (max-width: 520px) {
   main { padding-top: 22px; }
   .fields { grid-template-columns: minmax(0, 1fr); }

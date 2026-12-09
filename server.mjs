@@ -1,5 +1,8 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { createDataApi } from './data-api.mjs';
+
+const dataApi = await createDataApi(new URL('./data/', import.meta.url));
 
 // Porta informada na linha de comando (ex.: node server.mjs 4180); sem argumento, usa 4173.
 const port = Number(process.argv[2] ?? 4173);
@@ -12,10 +15,17 @@ const files = new Map([
   ['/game.mjs', ['game.mjs', 'text/javascript']],
   ['/report.mjs', ['report.mjs', 'text/javascript']],
   ['/session-pdf.mjs', ['session-pdf.mjs', 'text/javascript']],
+  ['/collector.mjs', ['collector.mjs', 'text/javascript']],
+  ['/dev-panel.mjs', ['dev-panel.mjs', 'text/javascript']],
 ]);
 
-// Servidor estático mínimo: entrega só os arquivos acima e apenas por GET; qualquer outro pedido recebe 404.
+// A API salva os registros e autentica o painel; os demais pedidos só acessam a lista estática acima.
 const server = createServer(async (request, response) => {
+  if (!['127.0.0.1:' + port, 'localhost:' + port].includes(request.headers.host)) {
+    response.writeHead(403).end();
+    return;
+  }
+  if (await dataApi(request, response, request.url)) return;
   const file = files.get(request.url);
   if (request.method !== 'GET' || !file) {
     response.writeHead(404).end();
