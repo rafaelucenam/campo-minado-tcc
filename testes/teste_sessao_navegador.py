@@ -1,12 +1,6 @@
-"""Percorre uma sessão completa no navegador (Chromium sem janela) e exporta os CSV.
-
-Cenário: coleta principal com alocação manual (L03-07, hexagonal -> quadrada, C02), tempo-limite de
-1 minuto, verificação com uma resposta errada, tempo esgotado na primeira partida, vitória na
-segunda, avaliações, comparação final, relatório e exportação.
-
-Uso (na pasta do aplicativo):  python3 testes/teste_sessao_navegador.py
-Requer: Python 3, Node.js e Playwright (pip install playwright && python3 -m playwright install chromium).
-Saídas: capturas de tela e CSV em testes/saida_navegador/.
+"""Valida a sessão independente v0.6.0, revisão de compreensão, tempo esgotado,
+vitória, avaliações e download do PDF. Exporta os CSV pela API interna apenas
+para conferência técnica com conferir_partidas.py. Requer Playwright.
 """
 import json, pathlib, subprocess, time
 from playwright.sync_api import sync_playwright
@@ -29,11 +23,8 @@ try:
         page.wait_for_selector('#step-form')
         def shot(name):
             path = str(SAIDA / f'{name}.png'); page.screenshot(path=path, full_page=True); shots.append(path)
-        page.select_option('[name=mode]', 'coleta')
-        page.fill('[name=timeLimit]', '1')
-        page.fill('[name=code]', 'L03-07')
-        page.select_option('[name=order]', 'HQ')
-        page.select_option('[name=configuration]', 'C02')
+        assert page.locator('[name=mode], [name=order], [name=configuration]').count() == 0
+        page.fill('[name=nickname]', 'Teste-PDF')
         page.check('[name=adult]')
         page.select_option('[name=ageRange]', '21_23')
         page.select_option('[name=gamingFrequency]', 'semanal')
@@ -53,13 +44,20 @@ try:
         page.check('[name=q1][value="8"]'); page.check('[name=q2][value="4"]'); page.check('[name=q3][value=duas_minas_vizinhas]')
         shot('03_verificacao')
         page.click('button[type=submit]')
+        page.wait_for_selector('#retry-check')
+        assert page.locator('#start-game').count() == 0
+        page.click('#retry-check')
+        page.check('[name=q1][value="8"]')
+        page.check('[name=q2][value="6"]')
+        page.check('[name=q3][value=duas_minas_vizinhas]')
+        page.click('button[type=submit]')
         page.wait_for_selector('#start-game'); shot('04_pronto')
         page.click('#start-game')
         page.wait_for_selector('#board .tile')
         page.click('[data-cell="40"]')
         page.clock.run_for(5000)
         shot('05_partida1')
-        page.clock.run_for(61000)
+        page.clock.run_for(600000)
         page.wait_for_selector('#continue-round'); shot('06_tempo_esgotado')
         page.click('#continue-round')
         page.wait_for_selector('[name=seq]')
@@ -89,15 +87,22 @@ try:
         page.fill('[name=reason]', 'Na quadrada eu já conhecia os padrões; a hexagonal pareceu mais limpa.')
         shot('09_comparacao')
         page.click('button[type=submit]')
-        page.wait_for_selector('#new-session'); 
-        page.click('summary'); page.click('[data-report]')
-        page.wait_for_selector('#download-report'); shot('10_relatorio')
-        page.click('summary:has-text("Arquivos CSV")')
-        out = {}
-        for kind in ['sessoes', 'partidas', 'eventos']:
-            with page.expect_download() as d:
-                page.click(f'[data-export="{kind}"]')
-            path = str(SAIDA / f'{kind}.csv'); d.value.save_as(path); out[kind] = path
+        page.wait_for_selector('#download-session'); shot('10_relatorio')
+        with page.expect_download() as download:
+            page.click('#download-session')
+        assert download.value.suggested_filename.startswith('Teste-PDF_')
+        assert download.value.suggested_filename.endswith('.pdf')
+        download.value.save_as(str(SAIDA / download.value.suggested_filename))
+        saved = json.loads(page.evaluate("localStorage.getItem('campo-minado-tcc-v2')"))[-1]
+        assert len(saved['comprehensionAttempts']) == 2
+        assert saved['allocation'] == 'automatica'
+        assert saved['profile']['nickname'] == 'Teste-PDF'
+        exported = page.evaluate("""async () => {
+            const {exportData} = await import('./study.mjs');
+            return exportData(JSON.parse(localStorage.getItem('campo-minado-tcc-v2')));
+        }""")
+        for kind, content in exported.items():
+            (SAIDA / f'{kind}.csv').write_text(content, encoding='utf-8')
         b.close()
 finally:
     srv.terminate()

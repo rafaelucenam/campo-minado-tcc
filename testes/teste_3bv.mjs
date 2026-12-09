@@ -3,7 +3,7 @@
 // Depois:                         python3 testes/conferir_3bv.py e python3 testes/conferir_solucionador.py
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
-import { act, boardStructure, gameMetrics, newGame, SAFE_CELLS, solvableByDeduction } from '../game.mjs';
+import { act, boardStructure, gameMetrics, newGame, placeMines, SAFE_CELLS, solvableByDeduction } from '../game.mjs';
 import {
   completeSession, createSession, exportData, saveComprehension, saveEvaluation, startGame,
 } from '../study.mjs';
@@ -123,6 +123,10 @@ teste('exportação CSV com colunas consistentes', () => {
     const colunas = new Set(linhas.map(linha => linha.split(';').length));
     assert.equal(colunas.size, 1, nome);
   }
+});
+
+teste('limite de sorteios não devolve um tabuleiro sem aprovação', () => {
+  assert.throws(() => placeMines(12345, 40, 'quadrada', 0), /tabuleiro resolúvel/);
 });
 
 console.log(falhas ? `\n${falhas} teste(s) falharam.` : '\nTodos os testes passaram.');
