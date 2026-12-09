@@ -25,12 +25,23 @@ export class CentralStore {
     return result.results.map(row => JSON.parse(row.document));
   }
   async trash() {
-    const result=await this.db.prepare('SELECT code,document,deleted_at FROM sessions WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC').all();
+    const result=await this.db.prepare("SELECT code,document,deleted_at FROM sessions WHERE deleted_at IS NOT NULL AND profile_json!='{}' ORDER BY deleted_at DESC").all();
     return result.results.map(row=>({code:row.code,session:row.document?JSON.parse(row.document):null,removedAt:row.deleted_at}));
+  }
+  async purged() {
+    const result=await this.db.prepare("SELECT code FROM sessions WHERE deleted_at IS NOT NULL AND profile_json='{}'").all();
+    return result.results.map(row=>row.code);
+  }
+  async purge(codes) {
+    for(let start=0;start<codes.length;start+=50) {
+      await this.db.batch(codes.slice(start,start+50).map(code=>this.db.prepare(`UPDATE sessions SET
+        profile_json='{}',experience='',first_grid='',configuration='',created_at='',document=NULL,revision=0
+        WHERE code=? AND deleted_at IS NOT NULL`).bind(code)));
+    }
   }
   async remove(codes,restore=false) {
     for(let start=0;start<codes.length;start+=50) {
-      await this.db.batch(codes.slice(start,start+50).map(code=>this.db.prepare('UPDATE sessions SET deleted_at=? WHERE code=?')
+      await this.db.batch(codes.slice(start,start+50).map(code=>this.db.prepare("UPDATE sessions SET deleted_at=? WHERE code=? AND profile_json!='{}'")
         .bind(restore?null:new Date().toISOString(),code)));
     }
   }

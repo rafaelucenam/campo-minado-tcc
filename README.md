@@ -1,10 +1,12 @@
 # Campo Minado para participação independente
 
-Versão atual **0.10.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
+Versão atual **0.11.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
 
 O tema atual combina vaporwave e detalhes retrô com superfícies mais fluidas, bordas iluminadas e barras de título em degradê. O experimento usa um ambiente de **dia**, em pêssego, rosa, lavanda e azul; a área dev e seu playground usam **noite**, em índigo, violeta e ciano. Os temas identificam os ambientes e não mudam conforme o relógio. O relevo das células, o ícone e o relógio monoespaçado remetem ao Campo Minado clássico. A mesma aparência diurna é usada nas duas grades da pesquisa.
 
 Uma colagem original com textura pontilhada, busto clássico e monitor aparece numa janela lateral em telas amplas. O layout simplifica a decoração em telas menores. O conteúdo e as células permanecem nítidos, sem filtros sobre a leitura. A arte foi gerada com auxílio de IA para este projeto; não reutiliza as imagens de referência do autor.
+
+A interface voltou a ser centralizada. Uma cenografia vetorial original com colunas clássicas, palmeiras, ondas, planeta e janelas geométricas ocupa as bordas do fundo. O painel dev foi organizado em resumo, relatórios, simulação, participações e lixeira. As ações de remoção ficam separadas das opções de guardar resultados.
 
 ## Abrir o aplicativo
 
@@ -21,6 +23,8 @@ A pessoa escolhe um apelido obrigatório de 2 a 24 caracteres, confirma a maiori
 O botão de avançar só fica disponível quando todos os campos obrigatórios visíveis estão respondidos. As perguntas sobre frequência e vitórias aparecem apenas para quem já jogou Campo Minado. A interface usa janelas e botões inspirados no Windows antigo, com cores vaporwave. A mesma aparência é usada nas duas grades para não acrescentar uma diferença visual à comparação.
 
 O tutorial explica o processo e as pistas e inclui exemplos interativos de revelação e bandeira. A pessoa confere sua compreensão antes de iniciar. Se errar, recebe explicações e pode repetir a verificação ou rever o tutorial. Todas as tentativas são registradas. Cada rodada é seguida pelo resultado e pela avaliação. A comparação final encerra a sessão. A ajuda permite desistir da participação ou registrar um problema técnico.
+
+A primeira tela explica Hexcells ao lado da pergunta e oferece um glossário para grade, célula, nonogramas e os exemplos de jogos. O painel explica PDF, ZIP, cópia de dados e 3BV. As perguntas e os valores de resposta foram preservados; foram acrescentados textos de apoio. Referências de conferência: [Hexcells — Thinky Games](https://thinkygames.com/games/hexcells/) e [nonogramas — Mathateca](https://mathateca.nz/gallery/Nonograms.pdf).
 
 O treino agora oferece uma grade jogável de 5 × 5 com três minas, alternando entre quadrados e hexágonos. Há abertura de regiões, pistas reais de vizinhança, bandeiras por botão/tecla F/botão direito, vitória, derrota e reinício. A primeira abertura é protegida. Esse tabuleiro reduzido é apenas didático: nenhuma ação ou métrica de treino é salva, e as sementes das partidas não são utilizadas nele.
 
@@ -60,7 +64,15 @@ No painel, use **Baixar backup dos registros** para guardar uma cópia JSON das 
 
 Cada linha tem **Remover**, e o painel oferece **Remover todos**. A confirmação mostra o apelido/código ou a quantidade. A opção coletiva abrange os registros exibidos no momento da confirmação; novos registros recebidos depois não são afetados. A remoção é recuperável: os registros vão para **Lixeira**, deixam a listagem ativa, o backup padrão e o balanceamento, e podem ser restaurados individualmente.
 
-As marcações de remoção ficam na base. Um reenvio pendente de outro computador recebe HTTP 410 e não recria o registro. A remoção não apaga PDFs, backups já baixados ou todas as cópias locais de outros computadores. Não há exclusão definitiva nesta versão. Ações administrativas exigem a mesma autenticação do painel e a origem da plataforma. Nenhum registro foi removido da hospedagem para testar essa funcionalidade: os testes de remoção usam base temporária ou dados sintéticos locais.
+As marcações de remoção ficam na base. Um reenvio pendente de outro computador recebe HTTP 410 e não recria o registro. A remoção não apaga PDFs, backups já baixados ou todas as cópias locais de outros computadores. Ações administrativas exigem a mesma autenticação do painel e a origem da plataforma. Nenhum registro foi removido da hospedagem para testar essa funcionalidade: os testes de remoção usam base temporária ou dados sintéticos locais.
+
+### Limpar a lixeira definitivamente
+
+Dentro de **Lixeira**, **Limpar lixeira** abre uma confirmação com a quantidade de participações. É necessário digitar **LIMPAR** e escolher **Apagar definitivamente**. A limpeza abrange os registros daquela lista; registros ativos ou que chegarem depois não são incluídos.
+
+A limpeza apaga da base ativa o documento da sessão, o perfil, as respostas, as jogadas e as informações de alocação. Ela não permite restauração. Para impedir a recriação por reenvios, resta apenas uma marca técnica com código aleatório, hash da credencial e data da remoção, sem apelido ou conteúdo da participação. O navegador administrativo atualizado também remove suas cópias locais e credenciais. Outros navegadores atualizados fazem essa limpeza quando recebem a indicação do servidor. PDFs e cópias já baixados, navegadores antigos ou desconectados e cópias de segurança externas não são apagados remotamente.
+
+A ação é diferente de **Remover**, que apenas envia à lixeira e permite restauração. Os testes definitivos usam bases temporárias; a conferência do diálogo no navegador foi cancelada sem executar a limpeza.
 
 ### Independência da hospedagem
 
@@ -89,6 +101,15 @@ O teste **testes/teste_central.mjs** cobre a API da 0.8.0, incluindo 32 inícios
 A partir da 0.9.0, esse teste também verifica remoção individual/coletiva, restauração, persistência da lixeira, rejeição de reenvio e preservação de novos registros. **testes/teste_treino.mjs** verifica primeira abertura, pistas, bandeiras, vitória e derrota nas duas grades do treino. Execute `node --test testes/teste_central.mjs testes/teste_treino.mjs`.
 
 **testes/teste_pdf_lote.mjs** confere o ZIP, os PDFs, nomes únicos, progresso, CRC e diretório central. Execute `node --test testes/teste_pdf_lote.mjs`.
+
+Na 0.11.0, `teste_central.mjs` também cobre a limpeza definitiva, confirmação, autorização, preservação de registros ativos, bloqueio de restauração/reenvio e persistência. `teste_limpeza_local.mjs` verifica a remoção de respostas e credenciais no navegador simulado, preservando outros registros e impedindo novo envio.
+
+## Mudanças da 0.11.0
+
+- Interface centralizada e fundo mais rico, preservando dia/noite.
+- Textos de apoio para termos pouco familiares, sem alterar perguntas ou respostas.
+- Painel reorganizado por finalidade, com resumo e ações destrutivas separadas.
+- Limpeza definitiva da lixeira, com confirmação digitada e proteção contra reenvios.
 
 ## Mudanças da 0.10.0
 

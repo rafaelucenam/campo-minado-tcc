@@ -7,6 +7,19 @@ let active = true;
 const status = text => { document.querySelector('#save-status').textContent = text; };
 const credentialKey = 'campo-minado-credentials-v8';
 const removedKey = 'campo-minado-removed-v1';
+const purgedKey = 'campo-minado-purged-v1';
+export const isPurged = code => new Set(JSON.parse(localStorage.getItem(purgedKey) ?? '[]')).has(code);
+export function purgeLocalRecords(codes) {
+  const purged=new Set(JSON.parse(localStorage.getItem(purgedKey) ?? '[]'));
+  codes.forEach(code=>purged.add(code));
+  localStorage.setItem(purgedKey,JSON.stringify([...purged]));
+  markRemoved(codes);
+  const records=JSON.parse(localStorage.getItem('campo-minado-tcc-v2') ?? '[]');
+  localStorage.setItem('campo-minado-tcc-v2',JSON.stringify(records.filter(session=>!purged.has(session.code))));
+  const credentials=JSON.parse(localStorage.getItem(credentialKey) ?? '{}');
+  codes.forEach(code=>delete credentials[code]);
+  localStorage.setItem(credentialKey,JSON.stringify(credentials));
+}
 export const removedCodes = () => new Set(JSON.parse(localStorage.getItem(removedKey) ?? '[]'));
 export const isRemoved = code => removedCodes().has(code);
 export function markRemoved(codes,value=true) {
@@ -35,8 +48,9 @@ export async function startParticipation(profile) {
   });
   if (!response.ok) {
     if(response.status===410)localStorage.removeItem('campo-minado-pending-start-v8');
-    let error; try { error = (await response.json()).error; } catch {}
-    throw new Error(error || 'Não foi possível iniciar. Confira a conexão e tente novamente.');
+    let failure; try { failure = await response.json(); } catch {}
+    if(response.status===410&&failure?.purged)purgeLocalRecords([draft.code]);
+    throw new Error(failure?.error || 'Não foi possível iniciar. Confira a conexão e tente novamente.');
   }
   const {session} = await response.json();
   return session;
@@ -50,7 +64,7 @@ export function setCollectionActive(value) {
 }
 
 export function collect(session) {
-  if (!active || session.mode !== 'piloto' || !['0.8.0','0.9.0','0.9.1','0.10.0'].includes(session.version)) return;
+  if (!active || session.mode !== 'piloto' || !['0.8.0','0.9.0','0.9.1','0.10.0','0.11.0'].includes(session.version)) return;
   if(isRemoved(session.code)){status('Registro removido pelo responsável · envio encerrado');return;}
   pending.set(session.code, structuredClone(session));
   generation++;
@@ -74,7 +88,8 @@ async function flush() {
       body: JSON.stringify(session), signal: AbortSignal.timeout(10000),
     });
     if(response.status===410) {
-      markRemoved([code]);
+      const body=await response.json();
+      if(body.purged)purgeLocalRecords([code]);else markRemoved([code]);
       if(active)status('Registro removido pelo responsável · envio encerrado');
       sending=false;
       if(pending.size)void flush();

@@ -1,7 +1,7 @@
 import { act, BOARD, clue, finish, GRIDS, neighbors, percentRevealed, SAFE_CELLS } from './game.mjs';
 import { formatDuration, formatPercent, OUTCOMES } from './report.mjs';
 import { NICKNAME_PATTERN, reportFilename, sessionPdf } from './session-pdf.mjs';
-import { collect, setCollectionActive, startParticipation, confirmParticipation } from './collector.mjs';
+import { collect, setCollectionActive, startParticipation, confirmParticipation, isPurged } from './collector.mjs';
 import { setupDevPanel } from './dev-panel.mjs';
 import { mountPractice } from './practice.mjs';
 import {
@@ -37,7 +37,7 @@ const flagIcon = '<span class="flag-icon" aria-hidden="true"></span>';
 function persist(next) {
   const updated = next.find(session => session.status === 'em_andamento') ?? next.at(-1);
   if (updated) updated.revision = (sessions.find(session => session.code === updated.code)?.revision ?? 0) + 1;
-  localStorage.setItem(storageKey, JSON.stringify(next));
+  localStorage.setItem(storageKey, JSON.stringify(playground?next:next.filter(session=>!isPurged(session.code))));
   sessions = next;
   if (updated) collect(updated);
 }
@@ -199,11 +199,17 @@ function intake() {
       </div>
       <fieldset>
         <legend>Já jogou Campo Minado hexagonal ou um jogo semelhante, como Hexcells?</legend>
+        <p class="question-help"><strong>Hexcells</strong> é um quebra-cabeça que usa células em forma de hexágono e pistas numéricas. Aqui, queremos saber se você já teve contato com esse tipo de jogo.</p>
         <div class="choice-row">${choices('playedHex', [['sim', 'Sim'], ['nao', 'Não'], ['nao_sei', 'Não tenho certeza']])}</div>
       </fieldset>
       <fieldset>
         <legend>Quais destes tipos de jogos você joga ou já jogou com frequência? <span class="hint">(marque todos os que se aplicam)</span></legend>
         <div class="rating-choices">${checks('gridTypes', GRID_GAME_TYPES)}</div>
+        <details class="terms-help"><summary>Não conheço alguns desses termos</summary>
+          <dl><dt>Grade e célula</dt><dd>A grade é o conjunto de espaços do tabuleiro; cada espaço é uma célula. Uma grade hexagonal usa formas de seis lados.</dd>
+          <dt>Sudoku, nonogramas e 2048</dt><dd>São exemplos de quebra-cabeças em grades quadradas. No Sudoku, você completa números; no nonograma, pistas nas linhas e colunas ajudam a revelar uma imagem; no 2048, você combina peças numeradas.</dd>
+          <dt>Jogos de estratégia ou táticos</dt><dd>Envolvem planejar movimentos ou ações num tabuleiro. Os títulos entre parênteses são apenas exemplos: você não precisa conhecer todos para responder.</dd></dl>
+        </details>
         <label id="other-games" class="conditional-field" hidden>Quais outros jogos? (opcional)
           <textarea name="otherGridGames" maxlength="500" rows="2" disabled></textarea>
         </label>

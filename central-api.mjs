@@ -70,7 +70,7 @@ export async function centralApi(request, env) {
         row=await store.reserve(code,hash,profile,new Date().toISOString());
       }
       if(row.token_hash!==hash)return json(403,{error:'Esta sessão pertence a outro navegador.'});
-      if(row.deleted_at)return json(410,{error:'Este registro foi removido pelo responsável.'});
+      if(row.deleted_at)return json(410,{error:'Este registro foi removido pelo responsável.',purged:row.profile_json==='{}'});
       if(row.document)return json(200,{session:JSON.parse(row.document)});
       const session=createSession({code,mode:'piloto',profile:JSON.parse(row.profile_json),allocation:{
         order:row.first_grid==='quadrada'?'QH':'HQ',configuration:row.configuration,
@@ -84,12 +84,14 @@ export async function centralApi(request, env) {
       const token=request.headers.get('authorization')?.replace(/^Bearer /,'')??'';
       if(!codePattern.test(session.code)||!tokenPattern.test(token))return json(403,{error:'Credencial de participação ausente.'});
       const row=await store.get(session.code); const hash=await digest(token);
-      if(!row||row.token_hash!==hash||!row.document)return json(403,{error:'Participação não autorizada.'});
-      if(row.deleted_at)return json(410,{error:'Este registro foi removido pelo responsável.'});
+      if(!row||row.token_hash!==hash)return json(403,{error:'Participação não autorizada.'});
+      if(row.deleted_at)return json(410,{error:'Este registro foi removido pelo responsável.',purged:row.profile_json==='{}'});
+      if(!row.document)return json(403,{error:'Participação não autorizada.'});
       const original=JSON.parse(row.document);
-      if(!['0.8.0','0.9.0','0.9.1','0.10.0'].includes(session.version)||!validUpdate(session,original))return json(400,{error:'Sessão inválida.'});
+      if(!['0.8.0','0.9.0','0.9.1','0.10.0','0.11.0'].includes(session.version)||!validUpdate(session,original))return json(400,{error:'Sessão inválida.'});
       await store.save(session,hash);
-      if((await store.get(session.code)).deleted_at)return json(410,{error:'Este registro foi removido pelo responsável.'});
+      const updated=await store.get(session.code);
+      if(updated.deleted_at)return json(410,{error:'Este registro foi removido pelo responsável.',purged:updated.profile_json==='{}'});
       return json(200,{saved:true});
     }
     if(path==='/api/dev/login' && request.method==='POST') {
@@ -103,13 +105,28 @@ export async function centralApi(request, env) {
     }
     if(path==='/api/dev/sessions'&&request.method==='GET') {
       if(!administrator||!await store.authenticated(await digest(cookie(request))))return json(401,{error:'Entre na área dev.'});
-      return json(200,{sessions:await store.list(),trash:await store.trash()});
+      return json(200,{sessions:await store.list(),trash:await store.trash(),purgedCodes:await store.purged()});
     }
-    if(['/api/dev/remove','/api/dev/restore'].includes(path)&&request.method==='POST') {
+    if(['/api/dev/remove','/api/dev/restore','/api/dev/purge'].includes(path)&&request.method==='POST') {
       if(!administrator||!await store.authenticated(await digest(cookie(request))))return json(401,{error:'Entre na área dev.'});
-      const {codes}=await readJson(request);
+      const {codes,confirmation}=await readJson(request);
       if(!Array.isArray(codes)||!codes.length||codes.length>10000||codes.some(code=>typeof code!=='string'||code.length>80))return json(400,{error:'Selecione os registros.'});
-      await store.remove([...new Set(codes)],path.endsWith('/restore'));
+      if(path.endsWith('/purge')) {
+        if(confirmation!=='LIMPAR')return json(400,{error:'Confirme a limpeza digitando LIMPAR.'});
+        await store.purge([...new Set(codes)]);
+        const cleared=[];
+        for(const code of codes) {
+          const row=await store.get(code);
+          if(!row||row.deleted_at&&row.profile_json==='{}')cleared.push(code);
+        }
+        return json(200,{codes:cleared});
+      }else {
+        if(path.endsWith('/restore'))for(const code of codes) {
+          const row=await store.get(code);
+          if(row?.deleted_at&&row.profile_json==='{}')return json(409,{error:'Este registro foi apagado definitivamente e não pode ser restaurado.'});
+        }
+        await store.remove([...new Set(codes)],path.endsWith('/restore'));
+      }
       return json(200,{codes});
     }
     if(path==='/api/dev/logout'&&request.method==='POST') {
