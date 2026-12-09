@@ -1,6 +1,6 @@
 import { BOARD, finish, gameMetrics, newGame, percentRevealed, SAFE_CELLS } from './game.mjs';
 
-export const VERSION = '0.5.0';
+export const VERSION = '0.6.0';
 export const MODES = { simulacao: 'Simulação', piloto: 'Piloto', coleta: 'Coleta principal' };
 export const DEFAULT_TIME_LIMIT_MIN = 10;
 
@@ -98,6 +98,8 @@ export function createSession({ code, mode, profile, allocation, timeLimitMin },
 export function saveComprehension(session, answers, now) {
   const score = COMPREHENSION.filter(item => answers[item.id] === item.correct).length;
   session.comprehension = { answers, score, at: now };
+  session.comprehensionAttempts ??= [];
+  session.comprehensionAttempts.push(structuredClone(session.comprehension));
   session.step = 'pronto';
 }
 
@@ -163,6 +165,7 @@ export function exportData(sessions) {
       profile.playedHex, (profile.gridTypes ?? []).join('|'), profile.otherGridGames,
       comprehension?.score, comprehension?.answers.q1, comprehension?.answers.q2, comprehension?.answers.q3,
       comparison?.easier, comparison?.safer, comparison?.preferred, comparison?.explanation,
+      JSON.stringify(session.comprehensionAttempts ?? []),
     ]);
     session.games.forEach((game, index) => {
       const matchKey = [...key, index + 1];
@@ -194,7 +197,7 @@ export function exportData(sessions) {
       'faixa_etaria', 'frequencia_jogos_digitais', 'ja_jogou', 'frequencia_campo_minado', 'ja_venceu',
       'ja_jogou_hexagonal', 'tipos_jogos_grade', 'outros_jogos_grade',
       'verificacao_acertos', 'verificacao_q1', 'verificacao_q2', 'verificacao_q3',
-      'grade_mais_facil', 'grade_mais_segura', 'grade_preferida', 'justificativa',
+      'grade_mais_facil', 'grade_mais_segura', 'grade_preferida', 'justificativa', 'tentativas_compreensao_json',
     ], profiles),
     partidas: csv([
       'codigo', 'modo', 'posicao', 'grade', 'configuracao', 'semente', 'linhas', 'colunas', 'celulas',

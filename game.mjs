@@ -93,12 +93,12 @@ export const MAX_ATTEMPTS = 1000;
 // embaralhamento parcial de Fisher–Yates, com um gerador congruencial linear inicializado pela semente. Se o
 // tabuleiro não puder ser vencido só com deduções locais (solvableByDeduction), o sorteio é refeito continuando
 // a mesma sequência do gerador; assim, a semente e a primeira célula continuam determinando o tabuleiro.
-export function placeMines(seed, safeCell, grid) {
+export function placeMines(seed, safeCell, grid, maxAttempts = MAX_ATTEMPTS) {
   let state = seed >>> 0;
   const protectedCells = new Set([safeCell, ...neighbors(safeCell, grid)]);
   const free = Array.from({ length: BOARD.cells }, (_, cell) => cell).filter(cell => !protectedCells.has(cell));
   let mines = [];
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const pool = free.slice();
     for (let i = 0; i < BOARD.mines; i++) {
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -108,7 +108,7 @@ export function placeMines(seed, safeCell, grid) {
     mines = pool.slice(0, BOARD.mines).sort((a, b) => a - b);
     if (solvableByDeduction(mines, grid, safeCell)) return { mines, attempts: attempt };
   }
-  return { mines, attempts: MAX_ATTEMPTS };
+  throw new Error('Não foi possível gerar um tabuleiro resolúvel. Tente revelar outra célula.');
 }
 
 export function newGame(grid, seed, now) {
@@ -139,9 +139,9 @@ export function act(game, action, cell, now, elapsedMs) {
   if (action !== 'reveal' || flagged) return false;
 
   if (game.startedAt === null) {
+    const placed = placeMines(game.seed, cell, game.grid);
     game.startedAt = now;
     game.firstCell = cell;
-    const placed = placeMines(game.seed, cell, game.grid);
     game.mines = placed.mines;
     game.attempts = placed.attempts;
   }

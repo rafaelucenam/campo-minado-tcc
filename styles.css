@@ -92,6 +92,8 @@ summary { cursor: pointer; color: var(--muted); }
 .rules { margin: 0; padding-left: 23px; line-height: 1.5; }
 .rules li + li { margin-top: 6px; }
 .consent { display: grid; gap: 8px; }
+.study-intro, .tutorial-practice { display: grid; gap: 10px; line-height: 1.5; }
+.study-intro h2, .tutorial-practice h2 { font-size: 1.15rem; }
 .game-panel { justify-items: center; gap: 15px; }
 .game-stats { display: flex; justify-content: space-between; gap: 14px; width: min(100%, 400px); color: var(--muted); font-variant-numeric: tabular-nums; }
 .game-stats strong { color: var(--ink); }

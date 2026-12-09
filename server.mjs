@@ -11,6 +11,7 @@ const files = new Map([
   ['/study.mjs', ['study.mjs', 'text/javascript']],
   ['/game.mjs', ['game.mjs', 'text/javascript']],
   ['/report.mjs', ['report.mjs', 'text/javascript']],
+  ['/session-pdf.mjs', ['session-pdf.mjs', 'text/javascript']],
 ]);
 
 // Servidor estático mínimo: entrega só os arquivos acima e apenas por GET; qualquer outro pedido recebe 404.

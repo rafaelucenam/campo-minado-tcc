@@ -1,9 +1,10 @@
 import { act, BOARD, clue, finish, GRIDS, neighbors, percentRevealed, SAFE_CELLS } from './game.mjs';
-import { formatDuration, formatPercent, OUTCOMES, reportContent, reportDocument } from './report.mjs';
+import { formatDuration, formatPercent, OUTCOMES } from './report.mjs';
+import { NICKNAME_PATTERN, reportFilename, sessionPdf } from './session-pdf.mjs';
 import {
-  AGE_RANGES, CODE_PATTERN, completeSession, COMPREHENSION, CONFIGURATIONS, createSession, DEFAULT_TIME_LIMIT_MIN,
-  EFFORT_LABELS, exportData, GAMING_FREQUENCY, GRID_GAME_TYPES, GUESSES, interruptSession, MINESWEEPER_FREQUENCY, MODES,
-  ORDERS, saveComprehension, saveEvaluation, SEQ_LABELS, startGame, VERSION, WON_BEFORE,
+  AGE_RANGES, completeSession, COMPREHENSION, createSession, DEFAULT_TIME_LIMIT_MIN,
+  EFFORT_LABELS, GAMING_FREQUENCY, GRID_GAME_TYPES, GUESSES, interruptSession, MINESWEEPER_FREQUENCY,
+  saveComprehension, saveEvaluation, SEQ_LABELS, startGame, VERSION, WON_BEFORE,
 } from './study.mjs';
 
 // Área onde cada etapa é desenhada e caixa de confirmação (<dialog>), ambas definidas em index.html.
@@ -98,14 +99,6 @@ function options(entries) {
   return entries.map(([value, label]) => '<option value="' + value + '">' + label + '</option>').join('');
 }
 
-function exportButtons(mode) {
-  return `<div class="actions export-actions">
-    <button type="button" data-export="sessoes" data-mode="${mode}">Sessões</button>
-    <button type="button" data-export="partidas" data-mode="${mode}">Partidas</button>
-    <button type="button" data-export="eventos" data-mode="${mode}">Eventos</button>
-  </div>`;
-}
-
 // Gera o arquivo no próprio navegador e inicia o download, sem passar pelo servidor.
 function download(content, type, name) {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -118,32 +111,9 @@ function download(content, type, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function wireReports() {
-  for (const button of screen.querySelectorAll('[data-report]')) {
-    button.addEventListener('click', () => showReport(button.dataset.report));
-  }
-}
-
-// Relatório de um modo (simulação, piloto ou coleta), com download em HTML e dos arquivos CSV.
-function showReport(mode) {
-  const selected = sessions.filter(session => session.mode === mode);
-  show(`<div class="actions report-actions">
-    <button type="button" class="primary" id="download-report">Baixar relatório</button>
-    <button type="button" id="close-report">Voltar ao início</button>
-  </div>
-  <div class="panel">${reportContent(selected)}</div>
-  <details class="operator panel"><summary>Arquivos CSV para análise</summary>${exportButtons(mode)}</details>`, {
-    label: MODES[mode], title: 'Relatório de desempenho',
-    lead: 'Resultados salvos neste navegador.',
-  });
-  action('download-report', () => download(reportDocument(selected, mode), 'text/html;charset=utf-8', `campo-minado-${mode}-relatorio.html`));
-  action('close-report', () => render());
-  for (const button of screen.querySelectorAll('[data-export]')) {
-    button.addEventListener('click', () => {
-      const type = button.dataset.export;
-      download(exportData(selected)[type], 'text/csv;charset=utf-8', `campo-minado-${mode}-${type}.csv`);
-    });
-  }
+function downloadSession(session) {
+  const downloadedAt = new Date();
+  download(sessionPdf(session, downloadedAt), 'application/pdf', reportFilename(session, downloadedAt));
 }
 
 // Gera o HTML de caixas de seleção (permitem marcar várias opções).
@@ -153,47 +123,20 @@ function checks(name, entries) {
   `).join('');
 }
 
-// Etapa 1: campos do aplicador e formulário inicial (C.1). Ao enviar, cria a sessão com a alocação
-// informada pelo aplicador (coleta e piloto) ou automática (simulação).
+// Entrada independente com apelido e alocação automática no piloto.
 function intake() {
-  const modesWithData = Object.entries(MODES).filter(([mode]) => sessions.some(session => session.mode === mode));
   show(`
     <form class="panel stack" id="step-form">
-      <fieldset class="operator-fields panel">
-        <legend>Aplicador</legend>
-        <div class="fields">
-          <label>Modo da sessão
-            <select name="mode">${options(Object.entries(MODES))}</select>
-          </label>
-          <label>Tempo-limite por partida (minutos)
-            <input name="timeLimit" type="number" min="1" max="60" step="1" value="${DEFAULT_TIME_LIMIT_MIN}" required>
-          </label>
-        </div>
-        <div class="fields" id="allocation">
-          <label>Código da sessão
-            <input name="code" maxlength="24" placeholder="Ex.: L03-07" autocomplete="off" spellcheck="false">
-            <span class="hint">Conforme o cartão da lista de alocação.</span>
-          </label>
-          <label>Ordem das grades
-            <select name="order">
-              <option value="">Selecione</option>
-              <option value="QH">Quadrada → hexagonal</option>
-              <option value="HQ">Hexagonal → quadrada</option>
-            </select>
-          </label>
-          <label>Configuração
-            <select name="configuration">
-              <option value="">Selecione</option>
-              ${options(CONFIGURATIONS.map(config => [config.id, config.id]))}
-            </select>
-          </label>
-        </div>
-        <p class="hint" id="automatic-note" hidden>No modo de simulação, o código, a ordem e a configuração são definidos automaticamente.</p>
-      </fieldset>
+<section class="study-intro">
+        <h2>Uma pesquisa, duas rodadas</h2>
+        <p>Vamos comparar como a forma do tabuleiro influencia sua experiência no Campo Minado. Você jogará uma rodada quadrada e uma hexagonal, em ordem sorteada. Cada rodada dura até dez minutos.</p>
+        <p>O jogo salva suas respostas, o tempo, o progresso e as ações de revelar e marcar células neste navegador. Ao terminar, você poderá baixar um PDF com seus resultados. Você pode parar a qualquer momento.</p>
+      </section>
       <div class="stack eligibility">
         <label class="check"><input type="checkbox" name="adult" required> Declaro ter 18 anos ou mais.</label>
-        <label>Apelido (opcional; não utilize seu nome)
-          <input name="nickname" maxlength="32" placeholder="Ex.: Pixel" autocomplete="off">
+        <label>Seu apelido
+          <input name="nickname" required minlength="2" maxlength="24" placeholder="Ex.: Pixel" autocomplete="off">
+          <span class="hint">De 2 a 24 caracteres. Use letras, números, espaços, hífen ou sublinhado. Esse apelido identificará seu relatório.</span>
         </label>
       </div>
       <div class="fields">
@@ -228,16 +171,13 @@ function intake() {
           <textarea name="otherGridGames" maxlength="500" rows="2" disabled></textarea>
         </label>
       </fieldset>
-      <div class="consent" id="authorization" hidden>
-        <p class="hint">A pesquisa compara duas versões do Campo Minado e registra as respostas e as ações no jogo. Você pode interromper a sessão a qualquer momento. Leia também as informações entregues pelo aplicador.</p>
-        <label class="check"><input type="checkbox" name="authorized"> Li as informações da pesquisa e concordo em participar voluntariamente.</label>
+      <div class="consent" id="authorization">
+        <p class="hint">A pesquisa compara duas versões do Campo Minado e registra as respostas e as ações no jogo. Você pode interromper a sessão a qualquer momento. A participação é voluntária. O relatório identifica você pelo apelido escolhido.</p>
+        <label class="check"><input type="checkbox" name="authorized" required> Li as informações da pesquisa e concordo em participar voluntariamente.</label>
       </div>
       <div class="actions"><button class="primary" type="submit">Ver instruções</button></div>
     </form>
-    ${modesWithData.length ? `<details class="operator panel">
-      <summary>Relatórios do aplicador</summary>
-      <div class="actions">${modesWithData.map(([mode, name]) => `<button type="button" data-report="${mode}">${name}</button>`).join('')}</div>
-    </details>` : ''}`, {
+    `, {
     label: stepLabel(1), title: 'Antes de jogar',
     lead: 'Responda sobre sua experiência. Você vai jogar duas partidas, uma em cada grade.',
   });
@@ -246,15 +186,9 @@ function intake() {
   // fora do modo de simulação; e o campo de outros jogos. "Nenhum desses" desmarca as demais opções e vice-versa.
   function updateIntake(event) {
     const played = form.elements.played.value === 'sim';
-    const research = form.elements.mode.value !== 'simulacao';
     screen.querySelector('#played-details').hidden = !played;
     form.elements.frequency.required = played;
     for (const radio of form.querySelectorAll('[name="wonBefore"]')) radio.required = played;
-    screen.querySelector('#authorization').hidden = !research;
-    form.elements.authorized.required = research;
-    screen.querySelector('#allocation').hidden = !research;
-    screen.querySelector('#automatic-note').hidden = research;
-    for (const name of ['code', 'order', 'configuration']) form.elements[name].required = research;
     const types = [...form.querySelectorAll('[name="gridTypes"]')];
     if (event?.target?.name === 'gridTypes') {
       const none = types.find(box => box.value === 'nenhum');
@@ -268,8 +202,12 @@ function intake() {
   form.addEventListener('change', updateIntake);
   updateIntake();
   submit(data => {
-    const mode = data.get('mode');
-    const research = mode !== 'simulacao';
+    const mode = 'piloto';
+    const nickname = data.get('nickname').trim();
+    if (!NICKNAME_PATTERN.test(nickname)) {
+      showError('Escolha um apelido de 2 a 24 caracteres, usando letras, números, espaços, hífen ou sublinhado.');
+      return;
+    }
     const gridTypes = data.getAll('gridTypes');
     // Validações que o HTML não cobre: ao menos um tipo de jogo, formato do código e código repetido no
     // mesmo modo. Na simulação, o código é gerado automaticamente.
@@ -277,33 +215,22 @@ function intake() {
       showError('Marque ao menos uma opção sobre os tipos de jogos, ou “Nenhum desses”.');
       return;
     }
-    const code = research ? data.get('code').trim() : 'SIM-' + crypto.randomUUID().slice(0, 8);
-    if (research && !CODE_PATTERN.test(code)) {
-      showError('Código inválido. Use letras, números e hífen, como no cartão (ex.: L03-07).');
-      return;
-    }
-    if (sessions.some(session => session.mode === mode && session.code === code)) {
-      showError('Este código já foi usado neste navegador, no mesmo modo. Confira o cartão de alocação.');
-      return;
-    }
+    const code = 'P-' + crypto.randomUUID();
     const startedAt = now();
     const played = data.get('played');
     const profile = {
-      adult: data.has('adult'), authorized: research ? data.has('authorized') : null,
-      consentedAt: research && data.has('authorized') ? startedAt : null,
-      nickname: data.get('nickname').trim() || null,
+      adult: data.has('adult'), authorized: data.has('authorized'),
+      consentedAt: data.has('authorized') ? startedAt : null,
+      nickname,
       ageRange: data.get('ageRange'), gamingFrequency: data.get('gamingFrequency'),
       played, frequency: played === 'sim' ? data.get('frequency') : null,
       wonBefore: played === 'sim' ? data.get('wonBefore') : null,
       playedHex: data.get('playedHex'), gridTypes,
       otherGridGames: gridTypes.includes('outros') ? (data.get('otherGridGames')?.trim() || null) : null,
     };
-    const allocation = research ? { order: data.get('order'), configuration: data.get('configuration') } : null;
-    const timeLimitMin = Number(data.get('timeLimit'));
-    const session = createSession({ code, mode, profile, allocation, timeLimitMin }, sessions, startedAt);
+    const session = createSession({ code, mode, profile, timeLimitMin: DEFAULT_TIME_LIMIT_MIN }, sessions, startedAt);
     if (commit([...sessions, session])) render();
   });
-  wireReports();
 }
 
 // Recorte 5 × 5 usado na figura de vizinhança e na verificação de compreensão.
@@ -329,6 +256,7 @@ function miniBoard(grid, showNeighbors) {
 // Etapa 2: regras do jogo e figuras de vizinhança das duas grades.
 function instructions(session) {
   show(`<div class="panel stack">
+    <p>Primeiro você vai conhecer as regras e conferir se entendeu. Depois vêm duas rodadas, uma avaliação após cada rodada e uma comparação final. O cronômetro só começa quando você abrir a primeira célula de cada partida.</p>
     <ul class="rules">
       <li>Revele as células seguras para ganhar. Revelar uma mina encerra a partida.</li>
       <li>Clique com o botão esquerdo para revelar e com o direito (ou tecla F) para colocar ou retirar uma bandeira.</li>
@@ -337,18 +265,41 @@ function instructions(session) {
     </ul>
     <div class="mini-figures">${miniBoard('quadrada', true)}${miniBoard('hexagonal', true)}</div>
     <p class="hint">C: célula central · V: célula vizinha. Nas bordas do tabuleiro, há menos vizinhas.</p>
+    <section class="tutorial-practice stack" aria-labelledby="practice-title">
+      <h2 id="practice-title">Experimente os comandos</h2>
+      <p>Esta área é só um exemplo e não conta nos resultados. Abra a célula de exemplo e experimente marcar uma suspeita.</p>
+      <div class="actions">
+        <button type="button" id="demo-reveal">Abrir célula de exemplo</button>
+        <button type="button" id="demo-flag">Colocar bandeira de exemplo</button>
+      </div>
+      <p id="demo-feedback" role="status">Durante a partida, clique para abrir. Use o botão direito ou a tecla F para marcar.</p>
+    </section>
+    <p>Uma pista <strong>2</strong> significa que há duas minas entre as vizinhas dessa célula. Cruze as pistas de células próximas para escolher onde abrir. Uma bandeira marca sua suspeita e pode ser retirada. Você ganha ao abrir todas as células seguras.</p>
+    <p>Se encontrar uma mina, a rodada acaba. Confira o resultado e responda sobre aquela experiência antes de passar à próxima. Você pode desistir de uma rodada ou encerrar sua participação pelos controles de ajuda.</p>
     <div class="actions"><button class="primary" id="to-check">Continuar</button></div>
-  </div>${operator()}`, {
+  </div>${sessionControls()}`, {
     label: stepLabel(2), title: 'Como jogar',
     lead: 'O objetivo é o mesmo nas duas rodadas.',
   });
   action('to-check', () => {
     if (changeSession(active => { active.step = 'verificacao'; })) render();
   });
-  wireOperator(session);
+  action('demo-reveal', () => {
+    screen.querySelector('#demo-reveal').textContent = '2';
+    screen.querySelector('#demo-feedback').textContent = 'A pista 2 indica duas minas nas células vizinhas. Ela não diz quais são as duas células.';
+  });
+  let flagged = false;
+  action('demo-flag', () => {
+    flagged = !flagged;
+    screen.querySelector('#demo-flag').textContent = flagged ? 'Retirar bandeira de exemplo' : 'Colocar bandeira de exemplo';
+    screen.querySelector('#demo-feedback').textContent = flagged
+      ? 'A bandeira registra uma suspeita. Você pode retirá-la se mudar de ideia.'
+      : 'Bandeira retirada. A célula pode voltar a ser considerada nas suas próximas decisões.';
+  });
+  wireSessionControls(session);
 }
 
-// Etapa 3: verificação das regras (C.2). As respostas são registradas, mas não impedem a sessão de seguir.
+// A compreensão é conferida antes de liberar a primeira rodada.
 function comprehension(session) {
   const [squareItem, hexItem, clueItem] = COMPREHENSION;
   const question = item => `<fieldset>
@@ -359,7 +310,7 @@ function comprehension(session) {
     <div class="mini-figures">${miniBoard('quadrada', false)}${miniBoard('hexagonal', false)}</div>
     ${question(squareItem)}${question(hexItem)}${question(clueItem)}
     <div class="actions"><button class="primary" type="submit">Conferir respostas</button></div>
-  </form>${operator()}`, {
+  </form>${sessionControls()}`, {
     label: stepLabel(3), title: 'Verificação das regras',
     lead: 'Responda com base nas instruções. As respostas não contam como desempenho.',
   });
@@ -367,25 +318,35 @@ function comprehension(session) {
     const answers = Object.fromEntries(COMPREHENSION.map(item => [item.id, data.get(item.id)]));
     if (changeSession(active => saveComprehension(active, answers, now()))) render();
   });
-  wireOperator(session);
+  wireSessionControls(session);
 }
 
-// Resultado da verificação. Se houver erro, mostra as respostas corretas e pede que o aplicador seja chamado.
+// Em caso de erro, explica as respostas e permite rever o tutorial e tentar novamente.
 function ready(session) {
   const { score } = session.comprehension;
   const correct = COMPREHENSION.map(item => `<li>${item.question} <strong>${item.options.find(([value]) => value === item.correct)[1]}</strong></li>`).join('');
   show(`<div class="panel stack">
     ${score === COMPREHENSION.length
       ? '<p>Todas as respostas estão corretas.</p>'
-      : `<p><strong>${score} de ${COMPREHENSION.length} respostas corretas.</strong> Chame o aplicador antes de iniciar a partida.</p>
+      : `<p><strong>${score} de ${COMPREHENSION.length} respostas corretas.</strong> Revise as explicações abaixo e tente novamente.</p>
          <ul class="rules">${correct}</ul>`}
-    <div class="actions"><button class="primary" id="start-game">Iniciar primeira partida</button></div>
-  </div>${operator()}`, {
+    <div class="actions">${score === COMPREHENSION.length
+      ? '<button class="primary" id="start-game">Iniciar primeira partida</button>'
+      : '<button class="primary" id="retry-check">Tentar novamente</button><button id="review-tutorial">Rever o tutorial</button>'}</div>
+  </div>${sessionControls()}`, {
     label: stepLabel(3), title: 'Pronto para jogar',
     lead: 'A primeira partida será na ' + GRIDS[session.order[0]].toLowerCase() + '.',
   });
-  action('start-game', enterGame);
-  wireOperator(session);
+  if (score === COMPREHENSION.length) action('start-game', enterGame);
+  else {
+    action('retry-check', () => {
+      if (changeSession(active => { active.step = 'verificacao'; })) render();
+    });
+    action('review-tutorial', () => {
+      if (changeSession(active => { active.step = 'instrucoes'; })) render();
+    });
+  }
+  wireSessionControls(session);
 }
 
 // Cria a próxima partida da sessão. O cronômetro só começa na primeira revelação (ver makeMove, em play).
@@ -396,11 +357,11 @@ function enterGame() {
   }
 }
 
-// Controles do aplicador, exibidos em todas as etapas; o registro de falha técnica só aparece durante a partida.
-function operator(duringGame = false) {
-  return `<details class="operator panel"><summary>Controles do aplicador</summary>
-    <div class="actions">${duringGame ? '<button id="technical" type="button">Registrar falha técnica</button>' : ''}
-      <button id="interrupt" type="button">Encerrar sessão incompleta</button>
+// Ajuda e encerramento, exibidos em todas as etapas; o registro de falha técnica só aparece durante a partida.
+function sessionControls(duringGame = false) {
+  return `<details class="operator panel"><summary>Ajuda e encerramento</summary>
+    <div class="actions">${duringGame ? '<button id="technical" type="button">O jogo apresentou um problema</button>' : ''}
+      <button id="interrupt" type="button">Encerrar minha participação</button>
     </div>
   </details>`;
 }
@@ -416,8 +377,8 @@ function confirmAction(title, detail, handler) {
   confirmation.showModal();
 }
 
-// Liga os controles do aplicador: encerrar a sessão como incompleta ou registrar falha técnica.
-function wireOperator(session, duringGame = false) {
+// Permite encerrar a participação ou informar um problema técnico.
+function wireSessionControls(session, duringGame = false) {
   const interrupt = reason => {
     if (changeSession(next => interruptSession(next, reason, now(), elapsed()))) render(session.code, session.mode);
   };
@@ -425,7 +386,7 @@ function wireOperator(session, duringGame = false) {
     'Encerrar a sessão?', 'A sessão será registrada como incompleta.', () => interrupt('interrupcao'),
   ));
   if (duringGame) action('technical', () => confirmAction(
-    'Registrar falha técnica?', 'A partida e a sessão serão encerradas com registro da ocorrência.',
+    'O jogo apresentou um problema?', 'A partida e a sessão serão encerradas com registro da ocorrência.',
     () => interrupt('falha_tecnica'),
   ));
 }
@@ -493,7 +454,7 @@ function play(session) {
     <div class="board ${match.grid}" id="board" role="group" aria-label="${GRIDS[match.grid]} de nove por nove"></div>
     <p class="game-help">Clique para revelar · Botão direito ou F para marcar · Setas para navegar</p>
     <div class="actions game-actions"><button id="quit" type="button">Desistir desta partida</button></div>
-  </div>${operator(true)}`, {
+  </div>${sessionControls(true)}`, {
     label: second ? stepLabel(6) + ' · Segunda partida' : stepLabel(4) + ' · Primeira partida',
     title: GRIDS[match.grid],
   });
@@ -529,7 +490,12 @@ function play(session) {
     const active = next.find(item => item.status === 'em_andamento');
     const target = active.games.at(-1);
     const firstReveal = target.startedAt === null && actionName === 'reveal';
-    if (!act(target, actionName, cell, time, firstReveal ? 0 : elapsed())) return;
+    try {
+      if (!act(target, actionName, cell, time, firstReveal ? 0 : elapsed())) return;
+    } catch (error) {
+      showError(error.message);
+      return;
+    }
     if (target.outcome) active.step = 'resultado';
     if (!commit(next)) return;
     if (firstReveal) timerOrigin = instant;
@@ -584,7 +550,7 @@ function play(session) {
       })) render();
     },
   ));
-  wireOperator(session, true);
+  wireSessionControls(session, true);
   updateBoard();
   // Atualiza o relógio quatro vezes por segundo e encerra a partida ao atingir o tempo-limite.
   const timeDisplay = screen.querySelector('#time');
@@ -615,7 +581,7 @@ function result(session) {
     </dl>
     <div class="actions"><button class="primary" id="continue-round">Avaliar a rodada</button></div>
     <div class="board finished-board ${match.grid}" id="final-board" aria-hidden="true"></div>
-  </div>${operator()}`, {
+  </div>${sessionControls()}`, {
     label: 'Resultado da rodada ' + session.games.length + ' · ' + GRIDS[match.grid],
     title: titles[match.outcome], lead: messages[match.outcome],
   });
@@ -624,7 +590,7 @@ function result(session) {
   action('continue-round', () => {
     if (changeSession(active => { active.step = 'avaliacao'; })) render();
   });
-  wireOperator(session);
+  wireSessionControls(session);
 }
 
 // Etapas 5 e 7: avaliação da partida (C.3): SEQ, esforço mental, chutes e observação opcional.
@@ -649,7 +615,7 @@ function evaluation(session) {
       <textarea name="note" rows="2" maxlength="1000"></textarea>
     </label>
     <div class="actions"><button class="primary" type="submit">Salvar avaliação</button></div>
-  </form>${operator()}`, {
+  </form>${sessionControls()}`, {
     label: stepLabel(session.games.length === 1 ? 5 : 7),
     title: 'Avalie a partida', lead: GRIDS[match.grid] + ' · ' + OUTCOMES[match.outcome],
   });
@@ -660,7 +626,7 @@ function evaluation(session) {
     };
     if (changeSession(active => saveEvaluation(active, answer))) render();
   });
-  wireOperator(session);
+  wireSessionControls(session);
 }
 
 // Transição para a segunda partida, na outra grade.
@@ -668,12 +634,12 @@ function nextGame(session) {
   show(`<div class="panel stack">
     <p>Agora você vai jogar na ${GRIDS[session.order[1]].toLowerCase()}.</p>
     <div class="actions"><button class="primary" id="start-game">Iniciar segunda partida</button></div>
-  </div>${operator()}`, {
+  </div>${sessionControls()}`, {
     label: stepLabel(6), title: 'Segunda partida',
     lead: 'A avaliação da primeira partida foi registrada.',
   });
   action('start-game', enterGame);
-  wireOperator(session);
+  wireSessionControls(session);
 }
 
 // Etapa 8: comparação final entre as grades (C.4), com justificativa obrigatória. Conclui a sessão.
@@ -691,7 +657,7 @@ function comparison(session) {
       <textarea name="reason" rows="4" required maxlength="2000"></textarea>
     </label>
     <div class="actions"><button class="primary" type="submit">Concluir sessão</button></div>
-  </form>${operator()}`, {
+  </form>${sessionControls()}`, {
     label: stepLabel(8), title: 'Compare as versões',
   });
   submit(data => {
@@ -707,25 +673,22 @@ function comparison(session) {
       render(session.code, session.mode);
     }
   });
-  wireOperator(session);
+  wireSessionControls(session);
 }
 
-// Tela final da sessão (concluída ou incompleta), com acesso ao relatório do aplicador.
+// A pessoa baixa um PDF exclusivo da sua sessão.
 function summary(session) {
   const complete = session.status === 'concluida';
   show(`<div class="panel stack">
-    <p>${complete ? 'Obrigado pela participação.' : 'O aplicador pode conferir o registro da ocorrência na exportação.'}</p>
-    <div class="actions"><button class="primary" id="new-session">Voltar ao início</button></div>
-  </div>
-  <details class="operator panel"><summary>Relatório do aplicador</summary>
-    <div class="actions"><button type="button" data-report="${session.mode}">Ver relatório</button></div>
-  </details>`, {
-    label: MODES[session.mode],
-    title: complete ? 'Sessão concluída' : 'Sessão incompleta',
-    lead: 'Os registros desta sessão foram salvos neste navegador.',
+    <p>Seu relatório reúne as duas rodadas, o tempo, o progresso, as métricas e suas respostas. O nome do arquivo usa seu apelido e o horário do download em Brasília.</p>
+    <div class="actions"><button class="primary" id="download-session">Baixar meu relatório em PDF</button>
+      <button id="new-session">Voltar ao início</button></div>
+  </div>`, {
+    label: 'Participação registrada', title: complete ? 'Obrigado por jogar!' : 'Participação encerrada',
+    lead: 'Seus registros foram salvos neste navegador.',
   });
+  action('download-session', () => downloadSession(session));
   action('new-session', () => render());
-  wireReports();
 }
 
 // Escolhe a tela pela etapa da sessão em andamento. Sem sessão ativa, mostra o resumo da sessão que

@@ -1,59 +1,38 @@
-# Campo Minado — aplicativo da pesquisa (TCC)
+# Campo Minado para participação independente
 
-Aplicativo local que reúne as grades quadrada e hexagonal (9 × 9, 10 minas) e registra as partidas e as respostas dos participantes conforme o Apêndice C do TCC.
+Versão atual **0.6.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada.
 
-Versão atual: **0.5.0**.
+## Abrir o aplicativo
 
-## Como abrir
+No Windows, execute **Abrir_Campo_Minado.cmd** e abra http://127.0.0.1:4173/ no navegador. Mantenha o servidor aberto. Linux e macOS usam **Abrir_Campo_Minado.sh**. Também é possível executar `node server.mjs` ou escolher outra porta, como `node server.mjs 4180`.
 
-- **Windows:** execute `Abrir_Campo_Minado.cmd` e, quando aparecer “Campo Minado em”, abra `http://127.0.0.1:4173/` no navegador. Mantenha a janela aberta durante o uso.
-- **Linux e macOS:** em um terminal, execute `./Abrir_Campo_Minado.sh` (outra porta: `./Abrir_Campo_Minado.sh 4180`) e siga as mesmas instruções.
-- **Outros sistemas:** `node server.mjs` (porta padrão 4173; outra porta: `node server.mjs 4180`).
+## Participação independente
 
-Requer Node.js e um navegador atualizado (Chrome ou Edge). O aplicativo não usa internet durante a sessão.
+A pessoa escolhe um apelido obrigatório de 2 a 24 caracteres, confirma a maioridade e o consentimento e responde ao formulário inicial. Letras latinas, números, espaços, hífen e sublinhado são aceitos. O sistema gera o código da sessão e atribui automaticamente a ordem e a configuração, buscando equilíbrio por experiência prévia no histórico deste navegador. As novas sessões usam o modo Piloto e dez minutos por rodada.
 
-## Geração dos tabuleiros (versão 0.5.0)
+O tutorial explica o processo e as pistas e inclui exemplos interativos de revelação e bandeira. A pessoa confere sua compreensão antes de iniciar. Se errar, recebe explicações e pode repetir a verificação ou rever o tutorial. Todas as tentativas são registradas. Cada rodada é seguida pelo resultado e pela avaliação. A comparação final encerra a sessão. A ajuda permite desistir da participação ou registrar um problema técnico.
 
-As minas são sorteadas na primeira revelação. A célula escolhida e as suas vizinhas ficam livres de minas, o que garante uma abertura automática no primeiro clique. As dez minas são sorteadas entre as demais células, e o sorteio é refeito, continuando a sequência do gerador, até que o tabuleiro possa ser vencido só com deduções locais (regra da pista única e regra do subconjunto entre duas pistas, sem a contagem total de minas). Assim, nenhuma partida exige chute, e a semente da configuração e a primeira célula continuam determinando o tabuleiro. O número de sorteios fica registrado na coluna `tentativas_sorteio` do arquivo `partidas`.
+## Relatório único em PDF
 
-## Fluxo da sessão (8 etapas)
+Ao terminar, a pessoa seleciona **Baixar meu relatório em PDF**. Um único arquivo reúne a identificação pelo apelido, o objetivo da pesquisa, as métricas coletadas, os resultados das duas rodadas, as respostas iniciais, as tentativas de compreensão e a comparação final. Nenhuma outra sessão é incluída.
 
-1. **Antes de jogar** — campos do aplicador (modo, tempo-limite, código, ordem e configuração) e formulário inicial (C.1).
-2. **Como jogar** — regras e figura de vizinhança (C: célula central; V: vizinhas).
-3. **Verificação das regras** — três itens (C.2). Com menos de 3 acertos, a tela pede que o aplicador seja chamado; o resultado é registrado e não exclui o participante.
-4. **Primeira partida** — encerrada por vitória, derrota, desistência ou tempo esgotado.
-5. **Avaliação** — SEQ (1 a 7), esforço mental (1 a 9), escolhas sob incerteza e campo opcional (C.3).
-6. **Segunda partida**, na outra grade.
-7. **Avaliação** da segunda partida.
-8. **Comparação final** — grade mais fácil, mais segura e preferida, com justificativa (C.4).
+O nome usa o apelido, a data e o horário do download em Brasília. Exemplo: **Pixel_2026-12-09_14-35-08.pdf**. Acentos e espaços do apelido são normalizados apenas para formar o nome do arquivo. O PDF é gerado no navegador e funciona offline.
 
-## Modos e alocação
+## Geração e desempenho
 
-- **Coleta principal** e **Piloto:** o aplicador informa o **código da sessão**, a **ordem** e a **configuração** conforme o cartão da lista de alocação externa. O código aceita letras, números e hífen (ex.: `L03-07`) e não pode se repetir no mesmo navegador e modo.
-- **Simulação:** código, ordem e configuração são definidos automaticamente (balanceamento local pelo histórico do navegador, como na versão 0.3.0). Use apenas para testes.
+A primeira célula e suas vizinhas são protegidas. O sistema só aceita um tabuleiro aprovado pelo solucionador de deduções locais. Se mil tentativas não forem suficientes, a abertura falha sem iniciar o relógio nem registrar uma partida inválida, e a pessoa recebe uma mensagem para tentar outra célula.
 
-O **tempo-limite** por partida é definido pelo aplicador (padrão: 10 minutos). Ele começa a contar na primeira revelação; ao ser atingido, a partida termina com o desfecho `tempo_esgotado`.
+O sistema registra desfecho, duração, proporção de células seguras abertas, 3BV, 3BV resolvido, 3BV/s, IOE e ações. As avaliações usam facilidade SEQ de 1 a 7 e esforço mental de 1 a 9. O percentual de células abertas inclui a abertura automática e deve ser interpretado junto com as demais medidas.
 
-## Dados exportados
+## Registros locais e compatibilidade
 
-No relatório do aplicador há três arquivos CSV (separador `;`, decimal com vírgula), ligados pelo código da sessão.
+Os dados continuam no armazenamento local, na chave **campo-minado-tcc-v2**. A estrutura das versões 0.4.0 e 0.5.0 continua legível. Os registros da 0.3.0 ficam preservados na chave anterior. O balanceamento é local a este navegador. Aplicações em vários dispositivos precisarão de coordenação central antes da coleta principal.
 
-- `sessoes`: modo, versão, alocação (`manual`/`automatica`), ordem, configuração, tempo-limite, respostas do formulário inicial, verificação (acertos e respostas) e comparação final.
-- `partidas`: semente, primeira célula, posições das minas, número de sorteios até um tabuleiro resolúvel (`tentativas_sorteio`), desfecho, duração, células reveladas, células abertas pela primeira revelação, ações (revelar, marcar, desmarcar), **3BV**, aberturas, **3BV resolvido**, **3BV/s**, **IOE** e respostas da avaliação.
-- `eventos`: cada ação, com instante, tempo desde a primeira revelação e células abertas.
+A função `exportData` continua disponível em **study.mjs** para análise técnica. A interface do participante oferece o PDF individual. A nova coluna `tentativas_compreensao_json` preserva o histórico da verificação.
 
-### Definições
+## Testes
 
-- **3BV** (*Bechtel's Board Benchmark Value*): número mínimo de cliques de revelação para vencer sem bandeiras. Cada abertura (região conexa de células seguras com zero minas vizinhas) vale 1; cada célula numerada que não faz fronteira com uma abertura vale 1.
-- **3BV resolvido:** aberturas já abertas mais células numeradas isoladas já reveladas.
-- **3BV/s:** 3BV resolvido ÷ duração em segundos.
-- **IOE:** 3BV resolvido ÷ total de ações (revelar, marcar e desmarcar).
-
-A implementação do 3BV (`boardStructure` e `gameMetrics`, em `game.mjs`) foi conferida com uma implementação independente em Python em 3.000 tabuleiros, sem divergências.
-
-## Armazenamento
-
-Os registros ficam no armazenamento local do navegador, na chave `campo-minado-tcc-v2`. Registros gravados pela versão 0.3.0 (chave `campo-minado-tcc-v1`) permanecem no navegador, mas não aparecem nos relatórios das versões 0.4.0 e 0.5.0. Exporte os arquivos ao fim de cada sessão.
+Os testes do motor e de 3BV continuam em **testes/**. O roteiro de navegador foi adaptado para a entrada independente, a revisão de compreensão e o PDF. Ele usa a API interna para produzir os CSV de conferência técnica.
 
 ## Mudanças em relação à 0.4.0
 
