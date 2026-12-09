@@ -1,4 +1,6 @@
-# Testes do aplicativo Campo Minado (versão 0.5.0)
+# Testes do aplicativo Campo Minado
+
+O conjunto original do professor corresponde à versão 0.5.0. A interface atual é a 0.7.0. Para conferir a nova coleta sem criar registros de participantes, execute `node --test testes/teste_dados.mjs`: o teste usa uma pasta temporária isolada. Os testes do motor e de 3BV continuam usando as mesmas regras. O roteiro de navegador cria registros sintéticos; execute-o apenas numa cópia de desenvolvimento, separada da coleta real.
 
 Os códigos utilizados neste trabalho foram desenvolvidos com auxílio de ferramentas de Inteligência Artificial (Claude AI) e com a colaboração do Prof. Wellington Sarmento, através de códigos cedidos por ele e desenvolvidos na linguagem Python.
 
@@ -10,6 +12,7 @@ Foi usada a biblioteca Playwright para testes automatizados em navegador web. Pa
 | --- | --- | --- |
 | `teste_3bv.mjs` | Testa o cálculo do 3BV com casos conhecidos, vitórias pelo caminho mínimo, derrotas e a exportação CSV. Grava `tabuleiros_js.json` com 3.000 tabuleiros, cada um com uma primeira célula e o resultado do solucionador do aplicativo. | Node.js |
 | `teste_motor.mjs` | Verifica o motor do jogo: simetria e limites da vizinhança nas duas grades e 8.100 casos de sorteio e abertura (50 sementes × 81 células iniciais × 2 grades), incluindo a zona protegida e a resolubilidade de cada tabuleiro. | Node.js |
+| `teste_dados.mjs` | Verifica a API de coleta: persistência após reabrir a base, revisão antiga, autenticação, logout, origem e rejeição de simulações. Usa e remove uma pasta temporária. | Node.js |
 | `conferir_3bv.py` | Recalcula o 3BV dos 3.000 tabuleiros com uma implementação independente em Python e informa divergências. | Python 3 |
 | `conferir_solucionador.py` | Refaz, com o solucionador em Python, a resolução dos 3.000 tabuleiros gravados por `teste_3bv.mjs` e compara o resultado com o do solucionador do aplicativo. | Python 3 e NumPy |
 | `simulacao_3bv.py` | Simula 50.000 tabuleiros por grade com a regra de sorteio da versão 0.5.0 e reproduz os números das seções 4.5 e 5.1 do TCC (3BV, aberturas, células abertas pela primeira revelação e número de sorteios). Contém também o solucionador de deduções locais (`jogar`). | Python 3 e NumPy |
