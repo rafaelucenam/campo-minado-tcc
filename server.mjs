@@ -18,6 +18,8 @@ const files = new Map([
   ['/session-pdf.mjs', ['session-pdf.mjs', 'text/javascript']],
   ['/collector.mjs', ['collector.mjs', 'text/javascript']],
   ['/dev-panel.mjs', ['dev-panel.mjs', 'text/javascript']],
+  ['/practice.mjs', ['practice.mjs', 'text/javascript']],
+  ['/vapor-scene.svg', ['vapor-scene.svg', 'image/svg+xml']],
 ]);
 
 // A API salva os registros e autentica o painel; os demais pedidos só acessam a lista estática acima.

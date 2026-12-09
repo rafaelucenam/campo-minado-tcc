@@ -1,6 +1,6 @@
 # Campo Minado para participação independente
 
-Versão atual **0.8.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
+Versão atual **0.9.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
 
 ## Abrir o aplicativo
 
@@ -17,6 +17,10 @@ A pessoa escolhe um apelido obrigatório de 2 a 24 caracteres, confirma a maiori
 O botão de avançar só fica disponível quando todos os campos obrigatórios visíveis estão respondidos. As perguntas sobre frequência e vitórias aparecem apenas para quem já jogou Campo Minado. A interface usa janelas e botões inspirados no Windows antigo, com cores vaporwave. A mesma aparência é usada nas duas grades para não acrescentar uma diferença visual à comparação.
 
 O tutorial explica o processo e as pistas e inclui exemplos interativos de revelação e bandeira. A pessoa confere sua compreensão antes de iniciar. Se errar, recebe explicações e pode repetir a verificação ou rever o tutorial. Todas as tentativas são registradas. Cada rodada é seguida pelo resultado e pela avaliação. A comparação final encerra a sessão. A ajuda permite desistir da participação ou registrar um problema técnico.
+
+O treino agora oferece uma grade jogável de 5 × 5 com três minas, alternando entre quadrados e hexágonos. Há abertura de regiões, pistas reais de vizinhança, bandeiras por botão/tecla F/botão direito, vitória, derrota e reinício. A primeira abertura é protegida. Esse tabuleiro reduzido é apenas didático: nenhuma ação ou métrica de treino é salva, e as sementes das partidas não são utilizadas nele.
+
+A estética usa ciano, magenta e violeta, janelas com bordas clássicas e uma cenografia vetorial original com ondas, planeta, coluna e plano quadriculado. O conteúdo fica em superfícies opacas para preservar a leitura. O modo dev continua verde. As mesmas cores e estados de células são usados nas duas grades da pesquisa.
 
 ## Relatório único em PDF
 
@@ -46,6 +50,16 @@ A senha é verificada no servidor, e o login usa cookie HttpOnly com duração d
 
 No painel, use **Baixar backup dos registros** para guardar uma cópia JSON das participações. O PDF individual é gerado sob demanda a partir dos dados. Localmente, também é possível copiar a pasta **data/** com o servidor parado. Essa pasta é excluída pelo **.gitignore** e nunca deve ir ao GitHub.
 
+### Remover registros
+
+Cada linha tem **Remover**, e o painel oferece **Remover todos**. A confirmação mostra o apelido/código ou a quantidade. A opção coletiva abrange os registros exibidos no momento da confirmação; novos registros recebidos depois não são afetados. A remoção é recuperável: os registros vão para **Lixeira**, deixam a listagem ativa, o backup padrão e o balanceamento, e podem ser restaurados individualmente.
+
+As marcações de remoção ficam na base. Um reenvio pendente de outro computador recebe HTTP 410 e não recria o registro. A remoção não apaga PDFs, backups já baixados ou todas as cópias locais de outros computadores. Não há exclusão definitiva nesta versão. Ações administrativas exigem a mesma autenticação do painel e a origem da plataforma. Nenhum registro foi removido da hospedagem para testar essa funcionalidade: os testes de remoção usam base temporária ou dados sintéticos locais.
+
+### Independência da hospedagem
+
+O site e a base publicada funcionam sem o computador do pesquisador ligado e sem manter este chat aberto. A disponibilidade continua sujeita ao serviço de hospedagem. O participante precisa de internet para iniciar e para confirmar a sincronização; cópias pendentes permanecem no seu navegador.
+
 ## Publicação e manutenção
 
 O código-fonte é mantido no GitHub. A hospedagem Sites usa a identidade declarada em **.openai/hosting.json**, o binding D1 **DB** e as migrações de **drizzle/**. O comando `npm ci` seguido de `npm run build` produz o Worker em **dist/server/index.js**. Não basta alterar o GitHub para atualizar a publicação: é necessário publicar uma versão pelo fluxo do Sites. Os segredos **ADMIN_EMAIL** e **CAMPO_MINADO_DEV_PASSWORD** são configurados na hospedagem, fora do repositório.
@@ -65,6 +79,16 @@ Os testes do motor e de 3BV continuam em **testes/**. O roteiro de navegador foi
 O teste **testes/teste_dados.mjs** verifica persistência, revisões, autenticação, logout, origem e rejeição de registros do playground. Execute `node --test testes/teste_dados.mjs`.
 
 O teste **testes/teste_central.mjs** cobre a API da 0.8.0, incluindo 32 inícios simultâneos simulando navegadores independentes, equilíbrio de C01–C04, repetição idempotente, credenciais por sessão, alterações inválidas, revisão antiga, conta administrativa, logout e persistência após reabrir a base. Execute `npm run test:central`. Ambos usam pastas temporárias isoladas.
+
+A partir da 0.9.0, esse teste também verifica remoção individual/coletiva, restauração, persistência da lixeira, rejeição de reenvio e preservação de novos registros. **testes/teste_treino.mjs** verifica primeira abertura, pistas, bandeiras, vitória e derrota nas duas grades do treino. Execute `node --test testes/teste_central.mjs testes/teste_treino.mjs`.
+
+## Mudanças da 0.9.0
+
+- Treino jogável nas duas grades, isolado das métricas do estudo.
+- Paleta e elementos visuais inspirados nas referências vaporwave.
+- Remoção individual e coletiva com confirmação, lixeira e restauração.
+- Proteção contra reaparecimento de registros por sincronização pendente.
+- Migração adicional da base, preservando as participações e as migrações anteriores.
 
 ## Mudanças da 0.8.0
 

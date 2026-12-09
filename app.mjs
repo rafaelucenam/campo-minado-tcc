@@ -3,6 +3,7 @@ import { formatDuration, formatPercent, OUTCOMES } from './report.mjs';
 import { NICKNAME_PATTERN, reportFilename, sessionPdf } from './session-pdf.mjs';
 import { collect, setCollectionActive, startParticipation, confirmParticipation } from './collector.mjs';
 import { setupDevPanel } from './dev-panel.mjs';
+import { mountPractice } from './practice.mjs';
 import {
   AGE_RANGES, completeSession, COMPREHENSION, createSession, DEFAULT_TIME_LIMIT_MIN,
   EFFORT_LABELS, GAMING_FREQUENCY, GRID_GAME_TYPES, GUESSES, interruptSession, MINESWEEPER_FREQUENCY,
@@ -308,12 +309,7 @@ function instructions(session) {
     <p class="hint">C: célula central · V: célula vizinha. Nas bordas do tabuleiro, há menos vizinhas.</p>
     <section class="tutorial-practice stack" aria-labelledby="practice-title">
       <h2 id="practice-title">Experimente os comandos</h2>
-      <p>Este exemplo não conta nos resultados.</p>
-      <div class="actions">
-        <button type="button" id="demo-reveal">Abrir célula de exemplo</button>
-        <button type="button" id="demo-flag">Colocar bandeira de exemplo</button>
-      </div>
-      <p id="demo-feedback" role="status">Durante a partida, clique para abrir. Use o botão direito ou a tecla F para marcar.</p>
+      <div id="practice-area" class="stack"></div>
     </section>
     <div class="actions"><button class="primary" id="to-check">Conferir o que aprendi</button></div>
   </div>${sessionControls()}`, {
@@ -323,18 +319,7 @@ function instructions(session) {
   action('to-check', () => {
     if (changeSession(active => { active.step = 'verificacao'; })) render();
   });
-  action('demo-reveal', () => {
-    screen.querySelector('#demo-reveal').textContent = '2';
-    screen.querySelector('#demo-feedback').textContent = 'A pista 2 indica duas minas nas células vizinhas. Ela não diz quais são as duas células.';
-  });
-  let flagged = false;
-  action('demo-flag', () => {
-    flagged = !flagged;
-    screen.querySelector('#demo-flag').textContent = flagged ? 'Retirar bandeira de exemplo' : 'Colocar bandeira de exemplo';
-    screen.querySelector('#demo-feedback').textContent = flagged
-      ? 'A bandeira registra uma suspeita. Você pode retirá-la se mudar de ideia.'
-      : 'Bandeira retirada. A célula pode voltar a ser considerada nas suas próximas decisões.';
-  });
+  mountPractice(screen.querySelector('#practice-area'));
   wireSessionControls(session);
 }
 
@@ -785,6 +770,7 @@ function load() {
 // Impede que o aplicativo fique aberto em duas abas ao mesmo tempo, o que poderia sobrescrever registros.
 // A trava pertence a esta aba enquanto ela estiver aberta (a promessa devolvida nunca termina).
 setupDevPanel({
+  confirmAction,
   show, getSessions: () => JSON.parse(localStorage.getItem(participantStorageKey) ?? '[]'),
   activeSession: () => Boolean(current()),
   downloadSession,

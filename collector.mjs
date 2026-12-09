@@ -6,6 +6,16 @@ let generation = 0;
 let active = true;
 const status = text => { document.querySelector('#save-status').textContent = text; };
 const credentialKey = 'campo-minado-credentials-v8';
+const removedKey = 'campo-minado-removed-v1';
+export const removedCodes = () => new Set(JSON.parse(localStorage.getItem(removedKey) ?? '[]'));
+export const isRemoved = code => removedCodes().has(code);
+export function markRemoved(codes,value=true) {
+  const removed=removedCodes();
+  for(const code of codes) {
+    if(value){removed.add(code);pending.delete(code);}else removed.delete(code);
+  }
+  localStorage.setItem(removedKey,JSON.stringify([...removed]));
+}
 
 export async function startParticipation(profile) {
   let draft = JSON.parse(localStorage.getItem('campo-minado-pending-start-v8') ?? 'null');
@@ -24,6 +34,7 @@ export async function startParticipation(profile) {
     signal:AbortSignal.timeout(20000),
   });
   if (!response.ok) {
+    if(response.status===410)localStorage.removeItem('campo-minado-pending-start-v8');
     let error; try { error = (await response.json()).error; } catch {}
     throw new Error(error || 'Não foi possível iniciar. Confira a conexão e tente novamente.');
   }
@@ -39,7 +50,8 @@ export function setCollectionActive(value) {
 }
 
 export function collect(session) {
-  if (!active || session.mode !== 'piloto' || session.version !== '0.8.0') return;
+  if (!active || session.mode !== 'piloto' || !['0.8.0','0.9.0'].includes(session.version)) return;
+  if(isRemoved(session.code)){status('Registro removido pelo responsável · envio encerrado');return;}
   pending.set(session.code, structuredClone(session));
   generation++;
   retries = 0;
@@ -61,6 +73,13 @@ async function flush() {
       },
       body: JSON.stringify(session), signal: AbortSignal.timeout(10000),
     });
+    if(response.status===410) {
+      markRemoved([code]);
+      if(active)status('Registro removido pelo responsável · envio encerrado');
+      sending=false;
+      if(pending.size)void flush();
+      return;
+    }
     if (!response.ok) throw new Error('Falha ao salvar no servidor');
     if (pending.get(code) === session) pending.delete(code);
     retries = 0;

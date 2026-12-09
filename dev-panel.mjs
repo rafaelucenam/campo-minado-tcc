@@ -1,11 +1,12 @@
 import { GRIDS, gameMetrics } from './game.mjs';
 import { OUTCOMES } from './report.mjs';
+import { markRemoved, removedCodes } from './collector.mjs';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
 
-export function setupDevPanel({ show, getSessions, activeSession, startPlayground, leaveDev, downloadSession }) {
+export function setupDevPanel({ show, getSessions, activeSession, startPlayground, leaveDev, downloadSession, confirmAction }) {
   let clicks = 0;
   let lastClick = 0;
   const icon = document.querySelector('#platform-icon');
@@ -67,22 +68,33 @@ export function setupDevPanel({ show, getSessions, activeSession, startPlaygroun
     if (activeSession()) return;
     document.body.dataset.theme = 'dev';
     let serverRecords = [];
+    let trash = [];
+    let connected = false;
     let message = 'Registros deste servidor e deste navegador. Use Atualizar para buscar novas sessões.';
     try {
-      serverRecords = (await request('sessions')).sessions;
+      const response = await request('sessions');
+      serverRecords = response.sessions;
+      trash = response.trash ?? [];
+      markRemoved(serverRecords.map(session=>session.code),false);
+      markRemoved(trash.map(item=>item.code));
+      connected = true;
     } catch (error) {
       message = error.message;
     }
     const combined = new Map(getSessions().map(session => [session.code, session]));
-    for (const session of serverRecords) {
+    for (const session of [...serverRecords,...trash.map(item=>item.session).filter(Boolean)]) {
       if ((combined.get(session.code)?.revision ?? -1) <= (session.revision ?? 0)) combined.set(session.code, session);
     }
-    const records = [...combined.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const removed = removedCodes();
+    const all = [...combined.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const records = all.filter(session=>!removed.has(session.code));
+    const discarded = all.filter(session=>removed.has(session.code));
     show(`<div class="panel stack">
       <p>${escape(message)}</p>
       <div class="actions"><button class="primary" id="open-playground">Abrir playground</button>
         <button id="refresh-dev">Atualizar registros</button>
-        <button id="backup-records">Baixar backup dos registros</button></div>
+        <button id="backup-records">Baixar backup dos registros</button>
+        <button class="danger" id="remove-all" ${!connected||!records.length?'disabled':''}>Remover todos</button></div>
       <p class="hint">O playground usa a mesma interface em verde e grava seus testes separadamente.</p>
       <h2>Participações registradas · ${records.length}</h2>
       <div class="report-scroll"><table class="dev-table"><thead><tr>
@@ -95,12 +107,35 @@ export function setupDevPanel({ show, getSessions, activeSession, startPlaygroun
             return escape(GRIDS[game.grid]) + ' · ' + escape(OUTCOMES[game.outcome] || 'Em andamento') +
               ' · 3BV ' + (metrics.bbbvSolved ?? '—') + '/' + (metrics.bbbv ?? '—');
           }).join('<br>') || 'Sem rodada'}</td>
-          <td><button data-session="${index}">PDF individual</button></td></tr>`).join('')}
+          <td><div class="record-actions"><button data-session="${index}">PDF individual</button>
+            <button class="danger" data-remove="${index}" ${!connected?'disabled':''}>Remover</button></div></td></tr>`).join('')}
         </tbody></table></div>
         ${records.length ? '' : '<p>Nenhuma participação recebida ainda.</p>'}
+        <details class="dev-trash"><summary>Lixeira · ${discarded.length}</summary>
+          <p class="hint">Registros removidos ficam fora da lista, do backup e do balanceamento. Você pode restaurá-los aqui. A remoção não apaga PDFs ou backups já baixados.</p>
+          ${discarded.map((session,index)=>`<div class="trash-record"><span>${escape(session.profile.nickname)} <span class="hint">${escape(session.code)}</span></span>
+            <button data-restore="${index}" ${!connected?'disabled':''}>Restaurar</button></div>`).join('')}
+        </details>
     </div>`, { label: 'Modo dev', title: 'Painel de participações' });
     screen.querySelector('#open-playground').addEventListener('click', startPlayground);
     screen.querySelector('#refresh-dev').addEventListener('click', dashboard);
+    async function mutate(codes,restore=false) {
+      try {
+        await request(restore?'restore':'remove',post({codes}));
+        markRemoved(codes,!restore);
+        await dashboard();
+      }catch(error){screen.querySelector('#error').hidden=false;screen.querySelector('#error').textContent=error.message;}
+    }
+    screen.querySelector('#remove-all').addEventListener('click',()=>confirmAction(
+      'Remover todos os registros exibidos?',
+      `As ${records.length} participações exibidas irão para a lixeira e sairão do balanceamento. Novos registros recebidos depois desta lista não serão removidos.`,
+      ()=>void mutate(records.map(session=>session.code)),
+    ));
+    for(const button of screen.querySelectorAll('[data-remove]'))button.addEventListener('click',()=>{
+      const session=records[Number(button.dataset.remove)];
+      confirmAction('Remover esta participação?',`${session.profile.nickname} (${session.code}) irá para a lixeira e sairá do balanceamento.`,()=>void mutate([session.code]));
+    });
+    for(const button of screen.querySelectorAll('[data-restore]'))button.addEventListener('click',()=>void mutate([discarded[Number(button.dataset.restore)].code],true));
     screen.querySelector('#backup-records').addEventListener('click', () => {
       const downloadedAt = new Date();
       const blob = new Blob([JSON.stringify({ exportedAt:downloadedAt.toISOString(),sessions:records },null,2)],{type:'application/json'});

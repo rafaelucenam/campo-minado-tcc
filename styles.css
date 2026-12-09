@@ -324,3 +324,81 @@ body[data-theme="dev"] .wordmark-icon { background: conic-gradient(#c5f7cd 0 25%
   .fields { grid-template-columns: minmax(0, 1fr); }
   .game-panel { padding-inline: 13px; }
 }
+
+/* Paleta e cenografia vaporwave: o conteúdo permanece numa superfície opaca. */
+:root {
+  --ink: #f4efff; --muted: #cec5e6; --paper: #19172e; --input: #101429;
+  --line: #8873ab; --accent: #ff91d7; --focus: #73f3e9; --on-accent: #22142c;
+  --button-hover: #39305b; --covered: #51446e; --covered-hover: #6c568a;
+  --open: #111b30; --tile-line: #ac97ce; --flag: #ffa1dc;
+}
+body {
+  background-color: #100e27;
+  background-image: url('./vapor-scene.svg'), radial-gradient(ellipse at 4% 10%, #bd37d650, transparent 44%), radial-gradient(ellipse at 100% 48%, #12d8e23b, transparent 45%), linear-gradient(145deg,#17132f,#181136 55%,#102242);
+  background-size: 1600px 1000px,auto,auto,auto;
+  background-position: center top;
+  background-attachment: fixed;
+}
+.masthead { padding-top: 32px; }
+.masthead .shell {
+  background: linear-gradient(105deg,#7761d2 0%,#c572c9 50%,#69c8dd 100%);
+  border: 2px solid #d4b9f2; border-bottom: 1px solid #6f557e;
+  box-shadow: -3px 0 #ff7edb,3px 0 #68e7eb,inset 1px 1px #fff4;
+  padding: 6px 12px; min-height: 54px;
+}
+.wordmark { color: #11162d; font: 700 1rem/1.3 ui-monospace,Consolas,monospace; text-shadow: 1px 1px #f5dcff66; }
+.masthead-caption { color: #1b1834; font: 600 .8rem/1.3 ui-monospace,Consolas,monospace; }
+button.platform-icon { background: #211d42; border: 2px solid #e3c4f2; box-shadow: inset -2px -2px #100e26,inset 1px 1px #fff6; }
+.wordmark-icon { background: conic-gradient(#77fff0 0 25%,#ff9be3 0 50%,#b89bff 0 75%,#4e6caa 0); }
+main.shell {
+  border: 2px solid #ad93c7; border-top: 0;
+  box-shadow: -3px 0 #ff7edb88,3px 0 #68e7eb88,9px 10px #080c2077,inset 1px 0 #e8d5ff25;
+  padding: 30px;
+}
+.intro { border-bottom: 1px solid #776185; padding-bottom: 22px; }
+.intro .eyebrow { color: var(--focus); font-size: .8rem; letter-spacing: .12em; }
+h1 { text-shadow: 2px 2px #8054b04d; }
+h2 { font-size: 1.1rem; }
+.study-intro { border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 18px; background: #14152a; }
+.study-intro h2 { margin-bottom: 10px; color: var(--focus); }
+.study-intro p + p { margin-top: 10px; }
+button:not(.tile) { box-shadow: inset 1px 1px #f2deff33,inset -1px -1px #090c2199,2px 2px #070a17; border-radius: 0; }
+button:not(.tile):active { transform: translate(1px,1px); box-shadow: inset 1px 1px #080b20; }
+button.primary { background: linear-gradient(180deg,color-mix(in srgb,var(--accent) 80%,white),var(--accent)); font-weight: 700; border-color: #f2c2eb #9c689f #9c689f #f2c2eb; }
+button.danger { color: #ffb5cb; border-color: #a85f7e; }
+input:not([type="radio"],[type="checkbox"]),select,textarea { border-radius: 0; border-color: #625179 #aa8bc5 #aa8bc5 #625179; }
+select { appearance: none; padding-right: 38px; background-image: linear-gradient(45deg,transparent 50%,var(--focus) 50%),linear-gradient(135deg,var(--focus) 50%,transparent 50%); background-position: calc(100% - 19px) 52%,calc(100% - 13px) 52%; background-size: 6px 6px; background-repeat: no-repeat; }
+input[type="radio"],input[type="checkbox"] { accent-color: var(--focus); }
+.start-note { border: 1px solid var(--line); border-left: 3px solid var(--focus); }
+.app-footer { font-size: .8rem; text-shadow: 1px 1px #090c22; }
+.tutorial-practice { border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 20px; background: var(--input); }
+#practice-area { gap: 16px; }
+.practice-toolbar,.practice-command { display:flex; flex-wrap:wrap; gap: 8px; }
+.practice-toolbar button[aria-pressed="true"],.practice-command button[aria-pressed="true"] { background: var(--focus); color: var(--on-accent); border-color: var(--focus); font-weight: 700; }
+.practice-board-wrap { display:flex; justify-content:center; padding:20px 8px; background:var(--paper); border:1px solid var(--line); }
+.practice-board { --tile-size: 40px; }
+.practice-feedback { min-height: 3.2em; font-size: .95rem; line-height: 1.55; color: var(--focus); }
+.tile.practice-mine { background:#874064; color:#fff; }
+.record-actions { display:flex; flex-direction:column; align-items:stretch; gap:10px; min-width:112px; }
+.dev-trash { border:1px solid var(--line); padding:14px; }
+.dev-trash summary { cursor:pointer; color:var(--focus); font-weight:600; }
+.dev-trash[open] > p { margin-block:14px; }
+.trash-record { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-block:12px; border-top:1px solid var(--line); }
+.trash-record > span { overflow-wrap:anywhere; }
+.trash-record .hint { display:block; }
+body[data-theme="dev"] .wordmark,body[data-theme="dev"] .masthead-caption { color:var(--ink); text-shadow:none; }
+body[data-theme="dev"] main.shell,body[data-theme="dev"] .masthead .shell { border-color:var(--line); box-shadow:-3px 0 #65e8a566,3px 0 #88fbc366,8px 8px #04130988; }
+body[data-theme="dev"] .study-intro { background:var(--input); }
+@media(max-width:700px) {
+  body { background-size:1600px 1000px,auto,auto,auto; }
+  .masthead { padding-top:16px; }
+  main.shell { padding:24px 18px; }
+}
+@media(max-width:420px) {
+  .shell { width:calc(100% - 20px); }
+  main.shell { padding:22px 14px; }
+  .study-intro,.tutorial-practice { padding:14px; }
+  .practice-board { --tile-size:32px; }
+  .practice-command button,.practice-toolbar button { padding:8px; font-size:.9rem; }
+  .trash-record { align-items:flex-start; flex-direction:column; }
+}
