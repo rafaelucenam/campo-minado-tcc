@@ -17,6 +17,7 @@ const files = new Map([
   ['/game.mjs', ['game.mjs', 'text/javascript']],
   ['/report.mjs', ['report.mjs', 'text/javascript']],
   ['/session-pdf.mjs', ['session-pdf.mjs', 'text/javascript']],
+  ['/pdf-archive.mjs', ['pdf-archive.mjs', 'text/javascript']],
   ['/collector.mjs', ['collector.mjs', 'text/javascript']],
   ['/dev-panel.mjs', ['dev-panel.mjs', 'text/javascript']],
   ['/practice.mjs', ['practice.mjs', 'text/javascript']],

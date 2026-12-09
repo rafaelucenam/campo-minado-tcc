@@ -1,8 +1,10 @@
 # Campo Minado para participação independente
 
-Versão atual **0.9.1**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
+Versão atual **0.10.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
 
-O tema atual é um desktop claro de uma década de 1990 alternativa: rosa empoeirado, creme, cinza quente e verde-água; janelas com bordas em relevo, barras de título azuis e controles rebaixados. Uma colagem original com textura pontilhada, busto clássico e monitor aparece numa janela lateral em telas amplas. O layout simplifica a decoração em telas menores. O conteúdo e as células permanecem nítidos, sem filtros sobre a leitura. O dev mantém a identificação verde, agora numa paleta clara. A arte foi gerada com auxílio de IA para este projeto; não reutiliza as imagens de referência do autor.
+O tema atual combina vaporwave e detalhes retrô com superfícies mais fluidas, bordas iluminadas e barras de título em degradê. O experimento usa um ambiente de **dia**, em pêssego, rosa, lavanda e azul; a área dev e seu playground usam **noite**, em índigo, violeta e ciano. Os temas identificam os ambientes e não mudam conforme o relógio. O relevo das células, o ícone e o relógio monoespaçado remetem ao Campo Minado clássico. A mesma aparência diurna é usada nas duas grades da pesquisa.
+
+Uma colagem original com textura pontilhada, busto clássico e monitor aparece numa janela lateral em telas amplas. O layout simplifica a decoração em telas menores. O conteúdo e as células permanecem nítidos, sem filtros sobre a leitura. A arte foi gerada com auxílio de IA para este projeto; não reutiliza as imagens de referência do autor.
 
 ## Abrir o aplicativo
 
@@ -29,6 +31,8 @@ A estética usa ciano, magenta e violeta, janelas com bordas clássicas e uma ce
 Ao terminar, a pessoa pode selecionar **Baixar meu PDF (opcional)**. Um único arquivo reúne a identificação pelo apelido, o objetivo da pesquisa, as métricas coletadas, os resultados das duas rodadas, as respostas iniciais, as tentativas de compreensão e a comparação final. Nenhuma outra sessão é incluída. Baixar não é necessário para registrar os dados: o painel dev também permite gerar o PDF depois.
 
 O nome usa o apelido, a data e o horário do download em Brasília. Exemplo: **Pixel_2026-12-09_14-35-08.pdf**. Acentos e espaços do apelido são normalizados apenas para formar o nome do arquivo. O PDF é gerado no navegador e funciona offline.
+
+No painel dev, **Baixar todos os PDFs** gera um único **ZIP**, com um PDF individual para cada participação da lista ativa. Inclui os registros concluídos, incompletos e em andamento, identificados como tal. A lixeira fica de fora. O lote usa o horário de geração em Brasília e acrescenta sequência e código aos nomes para impedir colisões entre apelidos repetidos. O campo Arquivo dentro de cada PDF corresponde ao nome no ZIP. O botão fica indisponível quando não há registros, e mostra o progresso durante a preparação. A geração usa os registros já carregados; selecione **Atualizar registros** antes se quiser buscar novas participações.
 
 ## Geração e desempenho
 
@@ -83,6 +87,15 @@ O teste **testes/teste_dados.mjs** verifica persistência, revisões, autentica�
 O teste **testes/teste_central.mjs** cobre a API da 0.8.0, incluindo 32 inícios simultâneos simulando navegadores independentes, equilíbrio de C01–C04, repetição idempotente, credenciais por sessão, alterações inválidas, revisão antiga, conta administrativa, logout e persistência após reabrir a base. Execute `npm run test:central`. Ambos usam pastas temporárias isoladas.
 
 A partir da 0.9.0, esse teste também verifica remoção individual/coletiva, restauração, persistência da lixeira, rejeição de reenvio e preservação de novos registros. **testes/teste_treino.mjs** verifica primeira abertura, pistas, bandeiras, vitória e derrota nas duas grades do treino. Execute `node --test testes/teste_central.mjs testes/teste_treino.mjs`.
+
+**testes/teste_pdf_lote.mjs** confere o ZIP, os PDFs, nomes únicos, progresso, CRC e diretório central. Execute `node --test testes/teste_pdf_lote.mjs`.
+
+## Mudanças da 0.10.0
+
+- Experimento diurno e dev/playground noturnos, com visual retrô e acabamento contemporâneo.
+- Download de todos os PDFs da lista ativa em um único ZIP.
+- Nomes únicos no lote, sem sobrescrever apelidos repetidos.
+- Preservados o procedimento, o motor, C01–C04, as métricas e os registros existentes.
 
 ## Mudanças da 0.9.0
 

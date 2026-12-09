@@ -19,13 +19,13 @@ const label = (entries, value) => entries.find(([key]) => key === value)?.[1] ??
 const value = number => number == null ? 'Não disponível' : new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(number);
 const dateLabel = date => date ? new Date(date).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : 'Não registrado';
 
-export function reportLines(session, downloadedAt) {
+export function reportLines(session, downloadedAt, filename = reportFilename(session, downloadedAt)) {
   const lines = [];
   const heading = text => lines.push('', text.toUpperCase(), '');
   const add = (name, text) => lines.push(name + ': ' + text);
   heading('Campo Minado - relatório da sessão');
   add('Participante (apelido)', session.profile.nickname || 'Não informado');
-  add('Arquivo', reportFilename(session, downloadedAt));
+  add('Arquivo', filename);
   add('Download (horário de Brasília)', dateLabel(downloadedAt));
   add('Sessão', session.code);
   add('Versão e contexto', session.version + ' / ' + MODES[session.mode]);
@@ -98,10 +98,10 @@ export function reportLines(session, downloadedAt) {
 
 // PDF 1.4 com fontes padrão Courier e WinAnsi. O texto é hexadecimal para evitar
 // que respostas livres sejam interpretadas como operadores PDF. Funciona offline.
-export function sessionPdf(session, downloadedAt = new Date()) {
+export function sessionPdf(session, downloadedAt = new Date(), filename = reportFilename(session, downloadedAt)) {
   const normalize = text => String(text).replace(/[–—]/g, '-').replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'").replace(/\t/g, ' ').replace(/[^\x20-\x7e\xa0-\xff\n]/g, '?');
-  const wrapped = reportLines(session, downloadedAt).flatMap(line => {
+  const wrapped = reportLines(session, downloadedAt, filename).flatMap(line => {
     const rows = [];
     for (const paragraph of normalize(line).split(/\r?\n/)) {
       let remaining = paragraph;

@@ -1,6 +1,7 @@
 import { GRIDS, gameMetrics } from './game.mjs';
 import { OUTCOMES } from './report.mjs';
 import { markRemoved, removedCodes } from './collector.mjs';
+import { pdfArchive } from './pdf-archive.mjs';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -94,8 +95,9 @@ export function setupDevPanel({ show, getSessions, activeSession, startPlaygroun
       <div class="actions"><button class="primary" id="open-playground">Abrir playground</button>
         <button id="refresh-dev">Atualizar registros</button>
         <button id="backup-records">Baixar backup dos registros</button>
+        <button id="download-all-pdfs" ${!records.length?'disabled':''}>Baixar todos os PDFs</button>
         <button class="danger" id="remove-all" ${!connected||!records.length?'disabled':''}>Remover todos</button></div>
-      <p class="hint">O playground usa a mesma interface em verde e grava seus testes separadamente.</p>
+      <p class="hint">O playground usa o tema noturno e grava seus testes separadamente. O download de todos os PDFs reúne as ${records.length} participações desta lista em um ZIP; a lixeira fica de fora.</p>
       <h2>Participações registradas · ${records.length}</h2>
       <div class="report-scroll"><table class="dev-table"><thead><tr>
         <th>Apelido</th><th>Estado</th><th>Resultados</th><th>Relatório</th></tr></thead><tbody>
@@ -119,6 +121,16 @@ export function setupDevPanel({ show, getSessions, activeSession, startPlaygroun
     </div>`, { label: 'Modo dev', title: 'Painel de participações' });
     screen.querySelector('#open-playground').addEventListener('click', startPlayground);
     screen.querySelector('#refresh-dev').addEventListener('click', dashboard);
+    screen.querySelector('#download-all-pdfs').addEventListener('click',async event=>{
+      const button=event.currentTarget;button.disabled=true;
+      try {
+        const archive=await pdfArchive(records,new Date(),({done,total})=>{button.textContent=`Preparando PDFs · ${done}/${total}`;});
+        const url=URL.createObjectURL(archive.blob);const link=document.createElement('a');
+        link.href=url;link.download=archive.filename;document.body.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+      }catch(error){screen.querySelector('#error').hidden=false;screen.querySelector('#error').textContent=error.message;}
+      finally{button.disabled=false;button.textContent='Baixar todos os PDFs';}
+    });
     async function mutate(codes,restore=false) {
       try {
         await request(restore?'restore':'remove',post({codes}));
