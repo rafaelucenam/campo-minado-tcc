@@ -1,6 +1,8 @@
 # Campo Minado para participação independente
 
-Versão atual **0.9.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
+Versão atual **0.9.1**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
+
+O tema atual é um desktop claro de uma década de 1990 alternativa: rosa empoeirado, creme, cinza quente e verde-água; janelas com bordas em relevo, barras de título azuis e controles rebaixados. Uma colagem original com textura pontilhada, busto clássico e monitor aparece numa janela lateral em telas amplas. O layout simplifica a decoração em telas menores. O conteúdo e as células permanecem nítidos, sem filtros sobre a leitura. O dev mantém a identificação verde, agora numa paleta clara. A arte foi gerada com auxílio de IA para este projeto; não reutiliza as imagens de referência do autor.
 
 ## Abrir o aplicativo
 

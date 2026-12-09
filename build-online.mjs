@@ -1,10 +1,12 @@
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-const names=['index.html','styles.css','app.mjs','game.mjs','study.mjs','report.mjs','session-pdf.mjs','collector.mjs','dev-panel.mjs','practice.mjs','vapor-scene.svg'];
+const names=['index.html','styles.css','desktop.css','app.mjs','game.mjs','study.mjs','report.mjs','session-pdf.mjs','collector.mjs','dev-panel.mjs','practice.mjs','vapor-scene.svg','desktop-collage.png'];
 const assets={};
 for(const name of names) {
-  const type=name.endsWith('.html')?'text/html':name.endsWith('.css')?'text/css':name.endsWith('.svg')?'image/svg+xml':'text/javascript';
-  assets[name==='index.html'?'/':'/'+name]={body:await readFile(new URL(name,import.meta.url),'utf8'),type};
+  const binary=name.endsWith('.png');
+  const type=binary?'image/png':name.endsWith('.html')?'text/html':name.endsWith('.css')?'text/css':name.endsWith('.svg')?'image/svg+xml':'text/javascript';
+  const contents=await readFile(new URL(name,import.meta.url));
+  assets[name==='index.html'?'/':'/'+name]={body:contents.toString(binary?'base64':'utf8'),type,binary};
 }
 await mkdir(new URL('./dist/server/',import.meta.url),{recursive:true});
 await mkdir(new URL('./dist/.openai/',import.meta.url),{recursive:true});

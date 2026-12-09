@@ -18,8 +18,9 @@ export default {
     if(url.pathname==='/favicon.ico')return new Response(null,{status:204});
     const asset=__ASSETS__[url.pathname];
     if(!asset||!['GET','HEAD'].includes(request.method))return new Response('Não encontrado',{status:404});
-    return new Response(request.method==='HEAD'?null:asset.body,{headers:{
-      'Content-Type':asset.type+'; charset=utf-8','Cache-Control':'no-store',
+    const body=asset.binary?Uint8Array.from(atob(asset.body),character=>character.charCodeAt(0)):asset.body;
+    return new Response(request.method==='HEAD'?null:body,{headers:{
+      'Content-Type':asset.type+(asset.binary?'':'; charset=utf-8'),'Cache-Control':'no-store',
       'Content-Security-Policy':"default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
       'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin',
     }});

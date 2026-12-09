@@ -87,7 +87,7 @@ export async function centralApi(request, env) {
       if(!row||row.token_hash!==hash||!row.document)return json(403,{error:'Participação não autorizada.'});
       if(row.deleted_at)return json(410,{error:'Este registro foi removido pelo responsável.'});
       const original=JSON.parse(row.document);
-      if(!['0.8.0','0.9.0'].includes(session.version)||!validUpdate(session,original))return json(400,{error:'Sessão inválida.'});
+      if(!['0.8.0','0.9.0','0.9.1'].includes(session.version)||!validUpdate(session,original))return json(400,{error:'Sessão inválida.'});
       await store.save(session,hash);
       if((await store.get(session.code)).deleted_at)return json(410,{error:'Este registro foi removido pelo responsável.'});
       return json(200,{saved:true});

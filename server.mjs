@@ -11,6 +11,7 @@ const port = Number(process.argv[2] ?? 4173);
 const files = new Map([
   ['/', ['index.html', 'text/html']],
   ['/styles.css', ['styles.css', 'text/css']],
+  ['/desktop.css', ['desktop.css', 'text/css']],
   ['/app.mjs', ['app.mjs', 'text/javascript']],
   ['/study.mjs', ['study.mjs', 'text/javascript']],
   ['/game.mjs', ['game.mjs', 'text/javascript']],
@@ -20,6 +21,7 @@ const files = new Map([
   ['/dev-panel.mjs', ['dev-panel.mjs', 'text/javascript']],
   ['/practice.mjs', ['practice.mjs', 'text/javascript']],
   ['/vapor-scene.svg', ['vapor-scene.svg', 'image/svg+xml']],
+  ['/desktop-collage.png', ['desktop-collage.png', 'image/png']],
 ]);
 
 // A API salva os registros e autentica o painel; os demais pedidos só acessam a lista estática acima.

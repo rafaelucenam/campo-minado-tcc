@@ -50,7 +50,7 @@ export function setCollectionActive(value) {
 }
 
 export function collect(session) {
-  if (!active || session.mode !== 'piloto' || !['0.8.0','0.9.0'].includes(session.version)) return;
+  if (!active || session.mode !== 'piloto' || !['0.8.0','0.9.0','0.9.1'].includes(session.version)) return;
   if(isRemoved(session.code)){status('Registro removido pelo responsável · envio encerrado');return;}
   pending.set(session.code, structuredClone(session));
   generation++;
