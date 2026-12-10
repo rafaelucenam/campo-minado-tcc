@@ -1,10 +1,10 @@
 # Campo Minado para participação independente
 
-Versão atual **0.12.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
+Versão atual **0.13.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
 
 O tema atual combina vaporwave e detalhes retrô com janelas angulares, cantos discretos, relevo e barras de título em degradê. O experimento usa um ambiente de **dia**, em rosa, lavanda e azul, com ciano e magenta mais presentes nas molduras e ações; a área dev e seu playground usam **noite**, em índigo, violeta e ciano. Os temas identificam os ambientes e não mudam conforme o relógio. O relevo das células, o ícone e o relógio monoespaçado remetem ao Campo Minado clássico. A mesma aparência diurna é usada nas duas grades da pesquisa.
 
-A janela com a colagem lateral foi retirada. A cenografia vetorial original integra um busto estilizado sobre coluna, palmeiras, um portal com planeta suspenso, formas cromadas, ondas e piso em perspectiva. A referência é a atmosfera visual de MACINTOSH PLUS, sem reutilizar sua capa ou imagens de terceiros. Os elementos ficam nas bordas; textos e tabuleiros continuam nítidos, sem filtros.
+A janela com a colagem lateral foi retirada. A cenografia vetorial original integra uma coluna clássica, palmeiras, um portal com planeta suspenso, formas geométricas, ondas e piso em perspectiva. A estátua foi retirada; cubo e lua foram redesenhados com contornos nítidos. A referência é a atmosfera visual de MACINTOSH PLUS, sem reutilizar sua capa ou imagens de terceiros. Os elementos ficam nas bordas; textos e tabuleiros continuam nítidos, sem filtros.
 
 A interface voltou a ser centralizada. Uma cenografia vetorial original com colunas clássicas, palmeiras, ondas, planeta e janelas geométricas ocupa as bordas do fundo. O painel dev foi organizado em resumo, relatórios, simulação, participações e lixeira. As ações de remoção ficam separadas das opções de guardar resultados.
 
@@ -28,7 +28,7 @@ A primeira tela explica Hexcells ao lado da pergunta e oferece um glossário par
 
 O treino agora oferece uma grade jogável de 5 × 5 com três minas, alternando entre quadrados e hexágonos. Há abertura de regiões, pistas reais de vizinhança, bandeiras por botão/tecla F/botão direito, vitória, derrota e reinício. A primeira abertura é protegida. Esse tabuleiro reduzido é apenas didático: nenhuma ação ou métrica de treino é salva, e as sementes das partidas não são utilizadas nele.
 
-A estética atual combina rosa, lavanda e azul no experimento diurno com índigo, violeta e ciano no dev noturno. Molduras, ícone, relógio e relevo das células preservam referências ao Campo Minado clássico. A ilustração pontilhada e o plano em perspectiva acompanham superfícies mais fluidas. As mesmas cores e estados de células são usados nas duas grades da pesquisa.
+A estética atual combina rosa, lavanda e azul no experimento diurno com índigo, violeta e ciano no dev noturno. Molduras, ícone, relógio e relevo das células preservam referências ao Campo Minado clássico. A cenografia vetorial e o plano em perspectiva acompanham a janela angular. As mesmas cores e estados de células são usados nas duas grades da pesquisa.
 
 ## Relatório único em PDF
 
@@ -104,6 +104,13 @@ A partir da 0.9.0, esse teste também verifica remoção individual/coletiva, re
 
 Na 0.11.0, `teste_central.mjs` também cobre a limpeza definitiva, confirmação, autorização, preservação de registros ativos, bloqueio de restauração/reenvio e persistência. `teste_limpeza_local.mjs` verifica a remoção de respostas e credenciais no navegador simulado, preservando outros registros e impedindo novo envio.
 
+## Mudanças da 0.13.0
+
+- Uma única moldura envolve título, navegação, conteúdo e rodapé, com a mesma largura máxima de 820 px nos dois ambientes.
+- Superfícies opacas e bordas consistentes, sem sombras independentes desconectando as partes da janela.
+- Estátua retirada; cubo facetado e lua vetorial nítidos, preservando o cenário vaporwave.
+- No playground, formulários opcionais, compreensão sem bloqueio e botão para pular cada rodada. Respostas em branco não são substituídas por acertos ou notas inventadas, e os dados continuam separados da pesquisa.
+- O fluxo de participantes e a autenticação administrativa preservam suas exigências.
 ## Mudanças da 0.11.0
 
 - Interface centralizada e fundo mais rico, preservando dia/noite.

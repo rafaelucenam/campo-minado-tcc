@@ -79,6 +79,7 @@ function show(section, { label, title, lead = '' }) {
       ${lead ? '<p class="lead">' + lead + '</p>' : ''}
     </div>
     <p id="error" class="error" role="alert" hidden></p>
+    ${playground ? '<p class="demo-notice">Demonstração do fluxo: todos os campos são opcionais. Nada desta área é enviado à pesquisa.</p>' : ''}
     ${section}`;
   screen.querySelector('h1').focus({ preventScroll: true });
   window.scrollTo(0, 0);
@@ -96,6 +97,17 @@ function submit(listener) {
   hint.className = 'hint form-status';
   form.append(hint);
   function validate() {
+    // Apenas o playground dispensa respostas e validade nativa. O login dev e a pesquisa não mudam.
+    if (playground) {
+      form.noValidate = true;
+      for (const field of form.elements) {
+        field.removeAttribute('required');
+        field.setCustomValidity?.('');
+      }
+      button.disabled = form.dataset.busy === 'true';
+      hint.textContent = 'Você pode continuar sem preencher este formulário.';
+      return;
+    }
     if (form.elements.nickname) {
       const nickname = form.elements.nickname;
       nickname.setCustomValidity(NICKNAME_PATTERN.test(nickname.value.trim()) ? '' : 'Use um apelido de 2 a 24 caracteres.');
@@ -128,7 +140,7 @@ function submit(listener) {
 // Geram o HTML de botões de opção (obrigatórios) e de itens de <select> a partir de pares [valor, rótulo].
 function choices(name, entries) {
   return entries.map(([value, label]) => `
-    <label class="choice"><input type="radio" name="${name}" value="${value}" required> <span>${label}</span></label>
+    <label class="choice"><input type="radio" name="${name}" value="${value}" ${playground ? '' : 'required'}> <span>${label}</span></label>
   `).join('');
 }
 
@@ -222,7 +234,7 @@ function intake() {
     </form>
     `, {
     label: stepLabel(1), title: 'Vamos começar',
-    lead: 'Preencha seu perfil. Todos os campos são obrigatórios, exceto os indicados como opcionais.',
+    lead: playground ? 'Explore as etapas sem preencher o perfil. As respostas são opcionais nesta demonstração.' : 'Preencha seu perfil. Todos os campos são obrigatórios, exceto os indicados como opcionais.',
   });
   const form = screen.querySelector('form');
   // Mostra ou esconde campos conforme as respostas: detalhes para quem já jogou; alocação e consentimento
@@ -230,8 +242,8 @@ function intake() {
   function updateIntake(event) {
     const played = form.elements.played.value === 'sim';
     screen.querySelector('#played-details').hidden = !played;
-    form.elements.frequency.required = played;
-    for (const radio of form.querySelectorAll('[name="wonBefore"]')) radio.required = played;
+    form.elements.frequency.required = played && !playground;
+    for (const radio of form.querySelectorAll('[name="wonBefore"]')) radio.required = played && !playground;
     const types = [...form.querySelectorAll('[name="gridTypes"]')];
     if (event?.target?.name === 'gridTypes') {
       const none = types.find(box => box.value === 'nenhum');
@@ -246,15 +258,16 @@ function intake() {
   updateIntake();
   submit(async data => {
     const mode = playground ? 'simulacao' : 'piloto';
-    const nickname = data.get('nickname').trim();
-    if (!NICKNAME_PATTERN.test(nickname)) {
+    const enteredNickname = data.get('nickname').trim();
+    const nickname = playground && !NICKNAME_PATTERN.test(enteredNickname) ? 'Demonstração' : enteredNickname;
+    if (!playground && !NICKNAME_PATTERN.test(nickname)) {
       showError('Escolha um apelido de 2 a 24 caracteres, usando letras, números, espaços, hífen ou sublinhado.');
       return;
     }
     const gridTypes = data.getAll('gridTypes');
     // Validações que o HTML não cobre: ao menos um tipo de jogo, formato do código e código repetido no
     // mesmo modo. Na simulação, o código é gerado automaticamente.
-    if (!gridTypes.length) {
+    if (!playground && !gridTypes.length) {
       showError('Marque ao menos uma opção sobre os tipos de jogos, ou “Nenhum desses”.');
       return;
     }
@@ -339,7 +352,7 @@ function comprehension(session) {
   show(`<form class="panel stack" id="step-form">
     <div class="mini-figures">${miniBoard('quadrada', false)}${miniBoard('hexagonal', false)}</div>
     ${question(squareItem)}${question(hexItem)}${question(clueItem)}
-    <div class="actions"><button class="primary" type="submit">Conferir respostas</button></div>
+    <div class="actions"><button class="primary" type="submit">${playground ? 'Continuar demonstração' : 'Conferir respostas'}</button></div>
   </form>${sessionControls()}`, {
     label: stepLabel(3), title: 'Verificação das regras',
     lead: 'Responda com base nas instruções. As respostas não contam como desempenho.',
@@ -354,20 +367,21 @@ function comprehension(session) {
 // Em caso de erro, explica as respostas e permite rever o tutorial e tentar novamente.
 function ready(session) {
   const { score } = session.comprehension;
+  const canStart = playground || score === COMPREHENSION.length;
   const correct = COMPREHENSION.map(item => `<li>${item.question} <strong>${item.options.find(([value]) => value === item.correct)[1]}</strong></li>`).join('');
   show(`<div class="panel stack">
-    ${score === COMPREHENSION.length
+    ${playground ? '<p>Na demonstração, você pode seguir sem responder à verificação.</p>' : score === COMPREHENSION.length
       ? '<p>Todas as respostas estão corretas.</p>'
       : `<p><strong>${score} de ${COMPREHENSION.length} respostas corretas.</strong> Revise as explicações abaixo e tente novamente.</p>
          <ul class="rules">${correct}</ul>`}
-    <div class="actions">${score === COMPREHENSION.length
+    <div class="actions">${canStart
       ? '<button class="primary" id="start-game">Iniciar primeira partida</button>'
       : '<button class="primary" id="retry-check">Tentar novamente</button><button id="review-tutorial">Rever o tutorial</button>'}</div>
   </div>${sessionControls()}`, {
-    label: stepLabel(3), title: score === COMPREHENSION.length ? 'Tudo pronto' : 'Vamos revisar',
+    label: stepLabel(3), title: canStart ? 'Tudo pronto' : 'Vamos revisar',
     lead: 'A primeira partida será na ' + GRIDS[session.order[0]].toLowerCase() + '.',
   });
-  if (score === COMPREHENSION.length) action('start-game', enterGame);
+  if (canStart) action('start-game', enterGame);
   else {
     action('retry-check', () => {
       if (changeSession(active => { active.step = 'verificacao'; })) render();
@@ -484,12 +498,18 @@ function play(session) {
     </div>
     <div class="board ${match.grid}" id="board" role="group" aria-label="${GRIDS[match.grid]} de nove por nove"></div>
     <p class="game-help">Clique para revelar · Botão direito ou F para marcar · Setas para navegar</p>
-    <div class="actions game-actions"><button id="quit" type="button">Desistir desta partida</button></div>
+    <div class="actions game-actions"><button id="quit" type="button">Desistir desta partida</button>${playground ? '<button id="skip-demo-round" type="button">Pular rodada da demonstração</button>' : ''}</div>
   </div>${sessionControls(true)}`, {
     label: second ? stepLabel(6) + ' · Segunda partida' : stepLabel(4) + ' · Primeira partida',
     title: GRIDS[match.grid],
   });
   const board = screen.querySelector('#board');
+  if (playground) action('skip-demo-round', () => {
+    if (changeSession(active => {
+      finish(active.games.at(-1), 'desistencia', now(), elapsed());
+      active.step = 'resultado';
+    })) render();
+  });
   const tiles = createTiles(board, true);
 
   function updateBoard() {
@@ -655,7 +675,8 @@ function evaluation(session) {
   });
   submit(data => {
     const answer = {
-      seq: Number(data.get('seq')), effort: Number(data.get('effort')), guesses: data.get('guesses'),
+      seq: data.get('seq') ? Number(data.get('seq')) : null,
+      effort: data.get('effort') ? Number(data.get('effort')) : null, guesses: data.get('guesses'),
       note: data.get('note').trim() || null,
     };
     if (changeSession(active => saveEvaluation(active, answer))) render();
@@ -696,7 +717,7 @@ function comparison(session) {
   });
   submit(data => {
     const explanation = data.get('reason').trim();
-    if (!explanation) {
+    if (!playground && !explanation) {
       showError('Escreva uma breve justificativa.');
       return;
     }
@@ -714,12 +735,13 @@ function comparison(session) {
 function summary(session) {
   const complete = session.status === 'concluida';
   show(`<div class="panel stack">
-    <p>Seus resultados foram registrados. Se quiser uma cópia com as duas rodadas e suas respostas, baixe o relatório.</p>
+    <p>${playground ? 'Você chegou ao fim da demonstração. Os dados ficam apenas no playground e não são enviados à pesquisa.' : 'Seus resultados foram registrados. Se quiser uma cópia com as duas rodadas e suas respostas, baixe o relatório.'}</p>
     <div class="actions"><button class="primary" id="download-session">Baixar meu PDF (opcional)</button>
       <button id="new-session">Voltar ao início</button></div>
   </div>`, {
-    label: 'Participação registrada', title: complete ? 'Obrigado por jogar!' : 'Participação encerrada',
-    lead: 'Obrigado por contribuir com a pesquisa.',
+    label: playground ? 'Simulação local' : 'Participação registrada',
+    title: playground ? 'Demonstração encerrada' : complete ? 'Obrigado por jogar!' : 'Participação encerrada',
+    lead: playground ? 'Explore novamente quando quiser.' : 'Obrigado por contribuir com a pesquisa.',
   });
   action('download-session', () => downloadSession(session));
   action('new-session', () => render());

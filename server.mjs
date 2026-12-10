@@ -23,6 +23,7 @@ const files = new Map([
   ['/practice.mjs', ['practice.mjs', 'text/javascript']],
   ['/vapor-scene.svg', ['vapor-scene.svg', 'image/svg+xml']],
   ['/ambient-scene.svg', ['ambient-scene.svg', 'image/svg+xml']],
+  ['/sky-moon.svg', ['sky-moon.svg', 'image/svg+xml']],
 ]);
 
 // A API salva os registros e autentica o painel; os demais pedidos só acessam a lista estática acima.

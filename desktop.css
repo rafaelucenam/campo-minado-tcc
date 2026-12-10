@@ -6,12 +6,12 @@
   --button-hover:#d9f6f6; --covered:#bfb1d7; --covered-hover:#c9c3e8;
   --open:#f6f1ff; --tile-line:#8e82b4; --flag:#b7217e;
   --sky-top:#e4a7cb; --sky-middle:#e6c7e8; --sky-bottom:#87cddd;
-  --surface:#fff9fffa; --surface-deep:#eee9f8; --surface-inset:#e1e9f3;
+  --surface:#fff9ff; --surface-deep:#eee9f8; --surface-inset:#e1e9f3;
   --shine:#ffffff; --frame:#8e7ba8; --shadow:#502c702e; --orb:#ffe29a;
   --title-a:#613e92; --title-b:#ad347e; --title-c:#087b90;
 }
 body {
-  isolation:isolate; min-height:100vh; padding-bottom:32px;
+  display:flow-root; isolation:isolate; min-height:100vh; padding-bottom:32px;
   background-color:var(--sky-middle);
   background-image:url('./ambient-scene.svg'),radial-gradient(ellipse at 12% 16%,#fff0c066,transparent 38%),linear-gradient(180deg,var(--sky-top),var(--sky-middle) 48%,var(--sky-bottom));
   background-attachment:fixed; background-size:max(100vw,1440px) auto,cover,cover; background-position:center top;
@@ -111,14 +111,14 @@ body[data-theme="dev"] {
   --line:#474366; --accent:#e889ca; --focus:#66dce2; --on-accent:#121b35;
   --covered:#484064; --covered-hover:#5b507c; --open:#152139; --tile-line:#77678f; --flag:#f7a8d5;
   --sky-top:#101431; --sky-middle:#241b3c; --sky-bottom:#173747;
-  --surface:#171b32f5; --surface-deep:#24253f; --surface-inset:#11182d;
+  --surface:#171b32; --surface-deep:#24253f; --surface-inset:#11182d;
   --shine:#b7adf522; --frame:#5c547c; --shadow:#050b2866; --button-hover:#32304f;
   --title-a:#343477; --title-b:#97326f; --title-c:#146477;
   background-color:var(--sky-top);
   background-image:url('./ambient-scene.svg'),radial-gradient(circle at 10% 18%,#e2e4ff99 1px,transparent 2px),radial-gradient(circle at 89% 9%,#e2e4ff99 1px,transparent 2px),radial-gradient(circle at 80% 52%,#e2e4ff66 1px,transparent 2px),radial-gradient(ellipse at 12% 40%,#76416f33,transparent 45%),linear-gradient(180deg,var(--sky-top),var(--sky-middle) 55%,var(--sky-bottom));
   background-size:max(100vw,1440px) auto,cover,cover,cover,cover,cover;
 }
-body[data-theme="dev"]::after { background:radial-gradient(circle at 65% 30%,#172342 0 38%,transparent 39%),radial-gradient(circle at center,#c9d9f2 0 48%,transparent 49%); box-shadow:none; opacity:.65; }
+
 body[data-theme="dev"]::before { background-image:linear-gradient(#c886d332 1px,transparent 1px),linear-gradient(90deg,#c886d332 1px,transparent 1px); }
 body[data-theme="dev"] .masthead .shell { background:linear-gradient(110deg,var(--title-a),var(--title-b) 60%,var(--title-c)); border-color:#ada0d860; box-shadow:inset 0 1px #d2c8ff33,0 12px 38px var(--shadow); }
 body[data-theme="dev"] .wordmark,body[data-theme="dev"] .masthead-caption { color:#f3ecff; }
@@ -244,4 +244,52 @@ body[data-theme="dev"] button.primary { border-color:#dc88c2 #583363 #583363 #dc
  body { background-size:1100px auto,cover,cover; }
  body[data-theme="dev"] { background-size:1100px auto,cover,cover,cover,cover,cover; }
  .masthead .shell { gap:8px; }
+}
+
+/* One shared frame owns the title bar, navigation, content and footer. */
+:root { --window-width:820px; --frame-light:#fff8ff; --frame-dark:#79558e; }
+body[data-theme="dev"] { --frame-light:#8d7da6; --frame-dark:#30253f; }
+body .app-window.shell {
+ width:min(var(--window-width),calc(100% - 40px)); margin:28px auto 0;
+ border:2px solid; border-color:var(--frame-light) var(--frame-dark) var(--frame-dark) var(--frame-light);
+ border-radius:2px; background:var(--surface); overflow:hidden;
+ box-shadow:2px 2px 0 #238eaa66,0 12px 36px var(--shadow);
+}
+body .app-window .shell { width:100%; max-width:none; margin-inline:0; }
+body .app-window > .masthead { padding:0; margin:0; border:0; background:none; }
+body .app-window > .masthead > .shell {
+ min-height:56px; padding:10px 16px; border:0; border-bottom:1px solid var(--frame-dark);
+ border-radius:0; box-shadow:none;
+}
+body .app-window > .masthead > .shell::after { display:none; }
+body .app-window > main.shell {
+ border:0; border-radius:0; box-shadow:none; background:var(--surface); padding:28px;
+}
+body .app-window > #dev-toolbar.shell {
+ border:0; border-bottom:1px solid var(--line); border-radius:0; box-shadow:none;
+ background:var(--surface-deep); padding:10px 16px;
+}
+body .app-window > .app-footer {
+ border:0; border-top:1px solid var(--line); border-radius:0; box-shadow:none;
+ background:var(--surface-deep); padding:8px 12px;
+}
+.app-window :is(fieldset,.study-intro,.tutorial-practice,.admin-card,.admin-records,.dev-trash,.terms-help,.admin-overview>div,.practice-board-wrap,.game-stats,.start-note) {
+ border:1px solid var(--line); border-radius:2px; box-shadow:inset 0 1px var(--shine);
+}
+.app-window .study-intro { border-left:2px solid var(--accent); }
+.app-window .admin-card:first-child { border-top-color:var(--line); }
+.app-window .admin-overview>div:nth-child(even) { border-left-color:var(--line); }
+.demo-notice { margin:0 0 22px; padding:12px 14px; border:1px solid var(--line); border-left:2px solid var(--focus); background:var(--surface-deep); color:var(--ink); font-size:.9rem; line-height:1.5; }
+/* Crisp vector crescent: one outline, no overlapping blurred gradient discs. */
+body[data-theme="dev"]::after {
+ width:220px; height:220px; right:12px; top:110px; border-radius:0; opacity:.9;
+ background:url('./sky-moon.svg') center/contain no-repeat;
+ box-shadow:none; filter:none;
+}
+@media(max-width:700px) {
+ body .app-window.shell { width:calc(100% - 22px); margin-top:12px; }
+ body .app-window > .masthead > .shell { padding:8px 10px; }
+ body .app-window > main.shell { padding:22px 16px; }
+ body .app-window > #dev-toolbar.shell { padding:10px; }
+ body[data-theme="dev"]::after { width:160px; height:160px; right:-35px; }
 }
