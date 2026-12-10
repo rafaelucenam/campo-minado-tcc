@@ -1,6 +1,6 @@
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-const names=['index.html','styles.css','desktop.css','app.mjs','game.mjs','study.mjs','report.mjs','session-pdf.mjs','pdf-archive.mjs','collector.mjs','dev-panel.mjs','practice.mjs','vapor-scene.svg','ambient-scene.svg','desktop-collage.png'];
+const names=['index.html','styles.css','desktop.css','app.mjs','game.mjs','study.mjs','report.mjs','session-pdf.mjs','pdf-archive.mjs','collector.mjs','dev-panel.mjs','practice.mjs','vapor-scene.svg','ambient-scene.svg'];
 const assets={};
 for(const name of names) {
   const binary=name.endsWith('.png');

@@ -1,10 +1,10 @@
 # Campo Minado para participação independente
 
-Versão atual **0.11.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
+Versão atual **0.12.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
 
-O tema atual combina vaporwave e detalhes retrô com superfícies mais fluidas, bordas iluminadas e barras de título em degradê. O experimento usa um ambiente de **dia**, em pêssego, rosa, lavanda e azul; a área dev e seu playground usam **noite**, em índigo, violeta e ciano. Os temas identificam os ambientes e não mudam conforme o relógio. O relevo das células, o ícone e o relógio monoespaçado remetem ao Campo Minado clássico. A mesma aparência diurna é usada nas duas grades da pesquisa.
+O tema atual combina vaporwave e detalhes retrô com janelas angulares, cantos discretos, relevo e barras de título em degradê. O experimento usa um ambiente de **dia**, em rosa, lavanda e azul, com ciano e magenta mais presentes nas molduras e ações; a área dev e seu playground usam **noite**, em índigo, violeta e ciano. Os temas identificam os ambientes e não mudam conforme o relógio. O relevo das células, o ícone e o relógio monoespaçado remetem ao Campo Minado clássico. A mesma aparência diurna é usada nas duas grades da pesquisa.
 
-Uma colagem original com textura pontilhada, busto clássico e monitor aparece numa janela lateral em telas amplas. O layout simplifica a decoração em telas menores. O conteúdo e as células permanecem nítidos, sem filtros sobre a leitura. A arte foi gerada com auxílio de IA para este projeto; não reutiliza as imagens de referência do autor.
+A janela com a colagem lateral foi retirada. A cenografia vetorial original integra um busto estilizado sobre coluna, palmeiras, um portal com planeta suspenso, formas cromadas, ondas e piso em perspectiva. A referência é a atmosfera visual de MACINTOSH PLUS, sem reutilizar sua capa ou imagens de terceiros. Os elementos ficam nas bordas; textos e tabuleiros continuam nítidos, sem filtros.
 
 A interface voltou a ser centralizada. Uma cenografia vetorial original com colunas clássicas, palmeiras, ondas, planeta e janelas geométricas ocupa as bordas do fundo. O painel dev foi organizado em resumo, relatórios, simulação, participações e lixeira. As ações de remoção ficam separadas das opções de guardar resultados.
 

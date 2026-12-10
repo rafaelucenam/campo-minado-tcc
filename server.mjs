@@ -22,7 +22,6 @@ const files = new Map([
   ['/dev-panel.mjs', ['dev-panel.mjs', 'text/javascript']],
   ['/practice.mjs', ['practice.mjs', 'text/javascript']],
   ['/vapor-scene.svg', ['vapor-scene.svg', 'image/svg+xml']],
-  ['/desktop-collage.png', ['desktop-collage.png', 'image/png']],
   ['/ambient-scene.svg', ['ambient-scene.svg', 'image/svg+xml']],
 ]);
 
