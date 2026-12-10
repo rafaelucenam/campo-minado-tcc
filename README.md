@@ -1,6 +1,6 @@
 # Campo Minado para participação independente
 
-Versão atual **0.13.0**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
+Versão atual **0.13.1**. O aplicativo compara o desempenho inicial e a experiência percebida em duas grades com 81 células e 10 minas cada. A coleta online reúne os registros automaticamente, sem exigir download ou envio de PDF.
 
 O tema atual combina vaporwave e detalhes retrô com janelas angulares, cantos discretos, relevo e barras de título em degradê. O experimento usa um ambiente de **dia**, em rosa, lavanda e azul, com ciano e magenta mais presentes nas molduras e ações; a área dev e seu playground usam **noite**, em índigo, violeta e ciano. Os temas identificam os ambientes e não mudam conforme o relógio. O relevo das células, o ícone e o relógio monoespaçado remetem ao Campo Minado clássico. A mesma aparência diurna é usada nas duas grades da pesquisa.
 
@@ -104,7 +104,7 @@ A partir da 0.9.0, esse teste também verifica remoção individual/coletiva, re
 
 Na 0.11.0, `teste_central.mjs` também cobre a limpeza definitiva, confirmação, autorização, preservação de registros ativos, bloqueio de restauração/reenvio e persistência. `teste_limpeza_local.mjs` verifica a remoção de respostas e credenciais no navegador simulado, preservando outros registros e impedindo novo envio.
 
-## Mudanças da 0.13.0
+## Mudanças da 0.13.0 e 0.13.1
 
 - Uma única moldura envolve título, navegação, conteúdo e rodapé, com a mesma largura máxima de 820 px nos dois ambientes.
 - Superfícies opacas e bordas consistentes, sem sombras independentes desconectando as partes da janela.

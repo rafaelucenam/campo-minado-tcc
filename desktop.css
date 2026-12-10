@@ -1,4 +1,5 @@
 /* Campo Minado reimaginado: dia no experimento, noite no laboratório. */
+html { scrollbar-gutter:stable; }
 :root {
   color-scheme:light; font-family:"Segoe UI",Tahoma,system-ui,sans-serif; background:#e7b8d7;
   --ink:#29223e; --muted:#655570; --paper:#fff8ff; --input:#fffefe;

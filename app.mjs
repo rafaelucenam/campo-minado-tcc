@@ -70,7 +70,7 @@ function changeSession(change) {
 
 // Desenha uma etapa: cabeçalho (rótulo, título e texto de apoio), área de erro e conteúdo. Também para o
 // relógio da partida e leva o foco ao título, para que leitores de tela anunciem a nova etapa.
-function show(section, { label, title, lead = '' }) {
+function show(section, { label, title, lead = '', demo = playground }) {
   clearInterval(ticker);
   screen.innerHTML = `
     <div class="intro">
@@ -79,7 +79,7 @@ function show(section, { label, title, lead = '' }) {
       ${lead ? '<p class="lead">' + lead + '</p>' : ''}
     </div>
     <p id="error" class="error" role="alert" hidden></p>
-    ${playground ? '<p class="demo-notice">Demonstração do fluxo: todos os campos são opcionais. Nada desta área é enviado à pesquisa.</p>' : ''}
+    ${demo ? '<p class="demo-notice">Demonstração do fluxo: todos os campos são opcionais. Nada desta área é enviado à pesquisa.</p>' : ''}
     ${section}`;
   screen.querySelector('h1').focus({ preventScroll: true });
   window.scrollTo(0, 0);
@@ -799,7 +799,8 @@ function load() {
 // A trava pertence a esta aba enquanto ela estiver aberta (a promessa devolvida nunca termina).
 setupDevPanel({
   confirmAction,
-  show, getSessions: () => JSON.parse(localStorage.getItem(participantStorageKey) ?? '[]'),
+  show: (section, options) => show(section, { ...options, demo: false }),
+  getSessions: () => JSON.parse(localStorage.getItem(participantStorageKey) ?? '[]'),
   activeSession: () => Boolean(current()),
   downloadSession,
   startPlayground: () => {
